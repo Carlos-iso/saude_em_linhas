@@ -17,6 +17,7 @@
     "dotenv": "^17.4.2",
     "ejs": "~2.6.1",
     "express": "~4.16.1",
+    "express-rate-limit": "^8.7.5",
     "http-errors": "~1.6.3",
     "morgan": "~1.9.1",
     "openai": "^7.59.0",

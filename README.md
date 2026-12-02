@@ -237,6 +237,27 @@ Para inspecionar o que foi enviado à IA: `JSON.parse(global.fetch.mock.calls[0]
 
 ---
 
+## Limite de requisições e proxy
+
+O `POST /relato` aceita, por padrão, **5 requisições por minuto por IP**. Acima disso, responde `429` com `{ "erro": "Muitas tentativas. Aguarde um pouco e tente de novo." }` e os cabeçalhos padrão `RateLimit` / `RateLimit-Policy` / `Retry-After`. Rotas `GET` não são limitadas. O IP nunca é registrado em log.
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `RATE_LIMIT_RELATO_MAX` | `5` | Máximo de requisições por janela. Valores não numéricos, zero ou negativos voltam ao padrão. |
+| `RATE_LIMIT_JANELA_MS` | `60000` | Tamanho da janela, em milissegundos. Mesma regra de validação. |
+| `TRUST_PROXY` | vazio (desligado) | Número de proxies à frente do app (ex.: `1` atrás de um único proxy reverso). Só com ele o `X-Forwarded-For` é usado para descobrir o IP. Valores como `true`, `*` ou texto são ignorados (com um aviso no log). |
+| `RATE_LIMIT_ATIVO` | — | **Só para testes.** Com `NODE_ENV=test` o limite fica desligado, a menos que `RATE_LIMIT_ATIVO=true`. |
+
+> **Atenção:** o contador fica **em memória** — zera quando o servidor reinicia e **não é compartilhado** entre várias instâncias. Além disso, muitas pessoas atrás do mesmo IP (rede de escola, empresa, operadora com CGNAT) **dividem o mesmo limite**.
+
+Para limitar outra rota, crie um limitador próprio com `criarLimitador` (de `middleware/middleware.limites.js`):
+
+```js
+app.post('/transcrever', criarLimitador({ max: 3 }), capturarErros(...));
+```
+
+---
+
 ## Aviso
 
 O Saúde em Linhas é um projeto acadêmico de apoio emocional e **não substitui atendimento psicológico ou médico**. Em caso de crise, procure ajuda: **CVV — ligue 188** (24h, gratuito) ou acesse [cvv.org.br](https://cvv.org.br).

@@ -9,8 +9,10 @@ require('./services/service.db');
 
 const { enviarRelato } = require('./controllers/controller.report');
 const { naoEncontrado, tratarErro, capturarErros } = require('./middleware/middleware.erros');
+const { limitadorRelato, configurarProxy } = require('./middleware/middleware.limites');
 
 const app = express();
+configurarProxy(app);
 
 // ── View engine ────────────────────────────────────────────────────────────
 app.set('view engine', 'ejs');
@@ -26,7 +28,7 @@ const indexRouter = require('./routes/index');
 app.use('/', indexRouter);
 
 // Único endpoint de escrita — anônimo por design
-app.post('/relato', capturarErros(enviarRelato));
+app.post('/relato', limitadorRelato, capturarErros(enviarRelato));
 
 // ── 404 e handler de erros ──────────────────────────────────────────────────
 app.use(naoEncontrado);
