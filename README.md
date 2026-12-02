@@ -165,6 +165,78 @@ CREATE TABLE EMOCAO (
 
 ---
 
+## Testes
+
+Os testes usam **Jest** e **Supertest** e **não precisam de banco real, de chave da OpenAI nem de `.env`**: o banco e a IA são substituídos por mocks.
+
+```bash
+npm install
+npm test                         # roda todos os testes
+npx jest tests/relato.test.js    # roda um arquivo só
+npx jest -t "IA falhando"        # roda só os testes cujo nome contém o texto
+```
+
+O GitHub roda `npm ci` + `npm test` em todo Pull Request para `develop` e `main` (`.github/workflows/testes.yml`). **O PR só pode ser aprovado com esse check verde.**
+
+### Organização
+
+```
+tests/
+├── setup.js              # Define variáveis de ambiente falsas antes de cada arquivo
+├── mocks/
+│   ├── db.js             # Pool do PostgreSQL falso (pool.query é um jest.fn)
+│   └── ia.js             # fetch do chat completions + SDK da OpenAI falsos
+├── paginas.test.js       # GET / e GET /api
+├── relato.test.js        # POST /relato: validação, análise, corte em 2000, IA falhando
+└── banco-fora.test.js    # Banco inacessível: o servidor continua respondendo
+```
+
+Novos testes devem ficar em `tests/` com o nome terminando em `.test.js`.
+
+### Como usar os mocks
+
+No topo do arquivo de teste, **antes** de importar o `app`:
+
+```js
+jest.mock('../services/service.db', () => require('./mocks/db'));
+jest.mock('openai', () => require('./mocks/ia').OpenAIMock);
+
+const request = require('supertest');
+const app  = require('../app');
+const pool = require('../services/service.db'); // é o mock
+const ia   = require('./mocks/ia');
+
+beforeEach(() => {
+  pool.resetarDbMock();  // volta o banco ao comportamento padrão
+  ia.resetarIaMock();    // volta a IA a responder a análise padrão
+});
+```
+
+**Banco (`tests/mocks/db.js`)** — por padrão `pool.query` responde `[{ id_relato: 1 }]` para `INSERT ... RETURNING id_relato`, `[{ count: '1' }]` para `COUNT(*)` e `[]` para o resto. Para mudar num teste:
+
+```js
+pool.query.mockRejectedValueOnce(new Error('banco fora'));           // próxima query falha
+pool.query.mockResolvedValueOnce({ rows: [{ id_emocao: 5 }] });      // próxima query devolve isso
+expect(pool.query).toHaveBeenCalledWith(expect.stringMatching(/INSERT INTO REGISTROS/), ['texto']);
+```
+
+**IA (`tests/mocks/ia.js`)**:
+
+| Função | O que faz |
+|---|---|
+| `ia.mockFetchIA()` | A IA responde `ia.analisePadrao` (JSON válido) |
+| `ia.mockFetchIA({ nivel_urgencia: 3 })` | Igual, sobrescrevendo campos |
+| `ia.mockFetchIAConteudo('texto bruto')` | A IA responde exatamente esse texto (ex.: JSON inválido) |
+| `ia.mockFetchIAFalha(500)` | A IA responde com erro HTTP |
+| `ia.mockFetchIAFalhaRede()` | O `fetch` rejeita (sem rede) |
+| `ia.openai.embeddings.create` / `files.create` / `responses.create` | `jest.fn` do SDK — use `mockResolvedValueOnce`, `mockRejectedValueOnce`, `toHaveBeenCalled` |
+
+Para inspecionar o que foi enviado à IA: `JSON.parse(global.fetch.mock.calls[0][1].body)`.
+
+> Para testar com o pool **real** (sem mock do banco), não use o `jest.mock` do `service.db`: o `tests/setup.js` aponta o `DATABASE_URL` para um endereço que recusa conexão, como em `tests/banco-fora.test.js`.
+
+---
+
 ## Aviso
 
 O Saúde em Linhas é um projeto acadêmico de apoio emocional e **não substitui atendimento psicológico ou médico**. Em caso de crise, procure ajuda: **CVV — ligue 188** (24h, gratuito) ou acesse [cvv.org.br](https://cvv.org.br).
