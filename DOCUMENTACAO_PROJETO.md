@@ -46,9 +46,9 @@ saude_em_linhas/
 ├── bin/
 │   └── www.js             # Criação e inicialização do servidor HTTP
 ├── routes/
-│   └── index.js           # Rotas GET /, /api, /generate e /upload-arquivo
+│   └── index.js           # Rotas GET / e /api
 ├── controllers/
-│   ├── controller.ai.js   # Fluxo de análise de relatos e handlers HTTP de IA/RAG
+│   ├── controller.ai.js   # Fluxo de análise de relatos com IA/RAG
 │   └── controller.report.js # Validação do relato e persistência relacionada
 ├── services/
 │   ├── service.db.js      # Pool PostgreSQL principal
@@ -127,7 +127,7 @@ Os vetores gerados têm 1536 dimensões, correspondente ao modelo padrão `text-
 
 #### Indexação de `static/data.md`
 
-`POST /upload-arquivo` chama `uploadArquivoEExtrairChunks()`:
+`uploadArquivoEExtrairChunks()` (sem rota HTTP exposta):
 
 1. `initAndSeed()` garante a extensão, a tabela e o seed.
 2. O caminho recebido é resolvido a partir do diretório atual do processo; o padrão é `static/data.md`.
@@ -153,10 +153,9 @@ Quando um relato é analisado:
 
 #### Montagem do prompt e respostas
 
-Há dois caminhos de geração existentes:
+O caminho de geração existente é:
 
 - **Análise de `POST /relato`:** o contexto RAG é incluído no prompt enviado ao endpoint de chat completions junto ao relato. A API deve retornar somente JSON válido. Se não houver contexto porque a busca falhou, o controller mantém a análise padrão com apenas o relato.
-- **`GET /generate`:** o contexto RAG é usado nas `instructions` da Responses API do SDK OpenAI, e o texto recebido em `msg` é enviado como `input`.
 
 O fallback em caso de erro no RAG é a continuação da análise sem contexto vetorial. Caso a consulta ao banco falhe durante `buscarContextoSimilar()`, o erro é registrado em `analisarRelato()` e o fluxo segue para a IA. Já no front-end, qualquer falha HTTP ou de rede em `/relato` ativa uma análise local que não depende da API.
 
@@ -271,77 +270,6 @@ O projeto procura `.env.local` e `.env`, nessa ordem de caminho no `dotenv`.
 ```
 
 O campo `environment` usa `NODE_ENV` ou `development`.
-
-### `GET /generate`
-
-- **Finalidade:** gerar uma resposta RAG para uma mensagem usando a Responses API.
-- **Parâmetros:** `query.msg`, opcional. Exemplo:
-
-```text
-GET /generate?msg=Estou muito cansado
-```
-
-Quando `msg` não é informado, o texto padrão é `Estou muito cansado`.
-
-- **Controller:** `aiController.gerarPorUrl`.
-- **Service:** `openaiService.responderComRAG` e, por consequência, `buscarContextoSimilar`.
-- **Resposta de sucesso (`200`)**:
-
-```json
-{
-  "input_usuario": "mensagem",
-  "cartaApoio": "texto gerado pela IA",
-  "similares_encontrados": []
-}
-```
-
-`similares_encontrados` contém os campos das linhas recuperadas, incluindo `id`, `titulo`, `categoria`, `conteudo`, `musica_url`, `video_url`, `openai_file_id` e `similaridade`.
-
-- **Erro (`500`)**:
-
-```json
-{
-  "erro": "mensagem do erro"
-}
-```
-
-### `POST /upload-arquivo`
-
-- **Finalidade:** carregar um Markdown por caminho relativo, dividir em chunks e salvar vetores no PostgreSQL.
-- **Parâmetros:** JSON ou formulário URL-encoded:
-  - `body.caminho`: opcional; padrão `static/data.md`;
-  - `body.categoria`: opcional; padrão `Relatos e Protocolos Base`.
-- Exemplo:
-
-```json
-{
-  "caminho": "static/data.md",
-  "categoria": "Relatos e Protocolos Base"
-}
-```
-
-Não existe middleware de upload binário/multipart; o controller espera o caminho de um arquivo já disponível no servidor.
-
-- **Controller:** `aiController.uploadArquivo`.
-- **Service:** `openaiService.uploadArquivoEExtrairChunks`.
-- **Resposta de sucesso (`200`)**:
-
-```json
-{
-  "sucesso": true,
-  "openai_file_id": "id-retornado-pelo-openai",
-  "arquivo": "static/data.md",
-  "chunks_salvos": 6
-}
-```
-
-- **Erro (`500`)**:
-
-```json
-{
-  "erro": "mensagem do erro"
-}
-```
 
 ### `POST /relato`
 
@@ -493,18 +421,6 @@ A inicialização vetorial acontece quando o serviço RAG chama `initAndSeed()`:
 - cria a extensão `vector`;
 - cria `recursos_apoio`;
 - cria os dois recursos iniciais caso a tabela esteja vazia.
-
-Para popular `recursos_apoio` com os chunks de `static/data.md`, use:
-
-```text
-POST /upload-arquivo
-Content-Type: application/json
-
-{
-  "caminho": "static/data.md",
-  "categoria": "Relatos e Protocolos Base"
-}
-```
 
 ### Executar o servidor
 
