@@ -10,9 +10,11 @@ require('./services/service.db');
 const { enviarRelato } = require('./controllers/controller.report');
 const { naoEncontrado, tratarErro, capturarErros } = require('./middleware/middleware.erros');
 const { limitadorRelato, configurarProxy } = require('./middleware/middleware.limites');
+const { cabecalhosSeguranca } = require('./middleware/middleware.seguranca');
 
 const app = express();
 configurarProxy(app);
+app.use(cabecalhosSeguranca());
 
 // ── View engine ────────────────────────────────────────────────────────────
 app.set('view engine', 'ejs');
