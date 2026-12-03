@@ -19,8 +19,6 @@ jest.mock('openai', () =>
 // T4: controller de /relato substituído para simular rejeição assíncrona
 jest.mock('../../controllers/controller.report', () => ({ enviarRelato: jest.fn() }));
 
-process.env.OPENAI_API_KEY = 'chave-de-teste';
-
 const request = require('supertest');
 const app = require('../../app');
 const { tratarErro } = require('../../middleware/middleware.erros');

@@ -18,8 +18,6 @@ jest.mock('openai', () =>
   }))
 );
 
-process.env.OPENAI_API_KEY = 'chave-de-teste';
-
 const request = require('supertest');
 const app = require('../../app');
 

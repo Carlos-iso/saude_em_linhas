@@ -22,8 +22,6 @@ jest.mock('../../controllers/controller.report', () => ({
   enviarRelato: jest.fn((req, res) => res.json({ ok: true })),
 }));
 
-process.env.OPENAI_API_KEY = 'chave-de-teste';
-
 const request = require('supertest');
 
 const VARIAVEIS = ['NODE_ENV', 'RATE_LIMIT_ATIVO', 'RATE_LIMIT_RELATO_MAX', 'RATE_LIMIT_JANELA_MS', 'TRUST_PROXY'];
