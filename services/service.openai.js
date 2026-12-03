@@ -10,7 +10,6 @@ const openai = new OpenAI({
 });
 
 const EMBEDDING_MODEL = process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small';
-const CHAT_MODEL = process.env.IA_MODEL || 'gpt-4o-mini';
 
 // 1. Gera vetores de 1536 dimensões na OpenAI
 async function gerarEmbeddings(textos) {
@@ -109,39 +108,9 @@ async function buscarContextoSimilar(mensagemUsuario, limite = 3) {
   return similares;
 }
 
-// 5. Responde via OpenAI Responses API usando os chunks recuperados (para GET /generate)
-async function responderComRAG(mensagemUsuario) {
-  const similares = await buscarContextoSimilar(mensagemUsuario, 3);
-
-  const contexto = similares
-    .map(
-      s =>
-        `[Fonte: ${s.openai_file_id || 'DB-Seed'} | Similaridade: ${Number(s.similaridade).toFixed(2)}]\n${s.conteudo}` +
-        (s.musica_url ? `\nMúsica: ${s.musica_url}` : '') +
-        (s.video_url ? `\nVídeo: ${s.video_url}` : '')
-    )
-    .join('\n\n');
-
-  const response = await openai.responses.create({
-    model: CHAT_MODEL,
-    instructions: `Você é o assistente de acolhimento emocional do projeto Saúde em Linhas.
-Responda de forma empática, acolhedora e fundamentada nos recursos recuperados por similaridade abaixo:
-
-${contexto}`,
-    input: mensagemUsuario
-  });
-
-  return {
-    input_usuario: mensagemUsuario,
-    cartaApoio: response.output_text,
-    similares_encontrados: similares
-  };
-}
-
 module.exports = {
   gerarEmbeddings,
   sincronizarVetoresBanco,
   uploadArquivoEExtrairChunks,
-  buscarContextoSimilar,
-  responderComRAG
+  buscarContextoSimilar
 };

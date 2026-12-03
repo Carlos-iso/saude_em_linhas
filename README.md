@@ -237,6 +237,50 @@ Para inspecionar o que foi enviado à IA: `JSON.parse(global.fetch.mock.calls[0]
 
 ---
 
+## Limite de requisições e proxy
+
+O `POST /relato` aceita, por padrão, **5 requisições por minuto por IP**. Acima disso, responde `429` com `{ "erro": "Muitas tentativas. Aguarde um pouco e tente de novo." }` e os cabeçalhos padrão `RateLimit` / `RateLimit-Policy` / `Retry-After`. Rotas `GET` não são limitadas. O IP nunca é registrado em log.
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `RATE_LIMIT_RELATO_MAX` | `5` | Máximo de requisições por janela. Valores não numéricos, zero ou negativos voltam ao padrão. |
+| `RATE_LIMIT_JANELA_MS` | `60000` | Tamanho da janela, em milissegundos. Mesma regra de validação. |
+| `TRUST_PROXY` | vazio (desligado) | Número de proxies à frente do app (ex.: `1` atrás de um único proxy reverso). Só com ele o `X-Forwarded-For` é usado para descobrir o IP. Valores como `true`, `*` ou texto são ignorados (com um aviso no log). |
+| `RATE_LIMIT_ATIVO` | — | **Só para testes.** Com `NODE_ENV=test` o limite fica desligado, a menos que `RATE_LIMIT_ATIVO=true`. |
+
+> **Atenção:** o contador fica **em memória** — zera quando o servidor reinicia e **não é compartilhado** entre várias instâncias. Além disso, muitas pessoas atrás do mesmo IP (rede de escola, empresa, operadora com CGNAT) **dividem o mesmo limite**.
+
+Para limitar outra rota, crie um limitador próprio com `criarLimitador` (de `middleware/middleware.limites.js`):
+
+```js
+app.post('/transcrever', criarLimitador({ max: 3 }), capturarErros(...));
+```
+
+---
+
+## Cabeçalhos de segurança
+
+O middleware `cabecalhosSeguranca()` (`middleware/middleware.seguranca.js`) é registrado antes do `express.static` para aplicar cabeçalhos de proteção tanto nas páginas e rotas da API quanto nos arquivos estáticos:
+
+- **`CSP_MODO`**: controla o modo da Content Security Policy. Por padrão (ausente ou qualquer valor diferente de `enforce`), opera em **`report-only`** (`Content-Security-Policy-Report-Only`), pois o front-end atual ainda possui handlers inline (`onclick`, `oninput`, `onmouseover`, `onmouseout`) que serão removidos na Branch 4. Após essa migração, defina `CSP_MODO=enforce` para ativar o bloqueio (`Content-Security-Policy`).
+- **Diretivas da CSP e seus motivos**:
+  - `default-src 'self'`: restringe por padrão qualquer tipo de recurso à própria origem.
+  - `script-src 'self' https://cdnjs.cloudflare.com`: permite apenas o script local (`/javascripts/main.js`) e a biblioteca de ícones Lucide carregada via CDNJS, bloqueando `<script>` inline e `eval`.
+  - `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`: permite os estilos locais (`/stylesheets/*.css`), a folha de estilos do Google Fonts e atributos `style="..."` usados no HTML e na renderização dinâmica do front-end.
+  - `font-src 'self' https://fonts.gstatic.com`: permite o carregamento dos arquivos de fonte servidos pelo Google Fonts.
+  - `img-src 'self' data:`: permite imagens/ícones locais (`/favicon.svg`) e SVGs/imagens em `data:`, bloqueando rastreadores externos.
+  - `connect-src 'self'`: restringe chamadas `fetch`/`XHR` à própria origem (`POST /relato`).
+  - `media-src 'self' blob:`: permite reprodução de mídia local e URLs `blob:` geradas no navegador (necessário para o recurso de áudio).
+  - `object-src 'none'`: desativa elementos legados como `<object>` e `<embed>`.
+  - `base-uri 'self'`: impede injeção de `<base>` para sequestrar caminhos relativos.
+  - `form-action 'self'`: impede envio de formulários para domínios terceiros.
+  - `frame-ancestors 'none'`: impede que a aplicação seja embutida em `<iframe>` (proteção contra clickjacking).
+  - `script-src-attr 'none'`: proíbe execução de código em atributos de eventos HTML (`onclick` etc.), preparando o bloqueio definitivo após a Branch 4.
+  - `upgrade-insecure-requests`: incluída **somente** com `NODE_ENV=production` para forçar upgrade de HTTP para HTTPS sem quebrar `http://localhost` em desenvolvimento/teste.
+- **Demais cabeçalhos**: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, remoção de `X-Powered-By`, `Strict-Transport-Security` apenas em `production` (`max-age=15552000`, 180 dias, sem `includeSubDomains` nem `preload`) e `Permissions-Policy: camera=(), geolocation=(), microphone=(self), payment=()` (bloqueia câmera, geolocalização e pagamentos, mantendo `microphone=(self)` liberado para a Branch 5).
+
+---
+
 ## Aviso
 
 O Saúde em Linhas é um projeto acadêmico de apoio emocional e **não substitui atendimento psicológico ou médico**. Em caso de crise, procure ajuda: **CVV — ligue 188** (24h, gratuito) ou acesse [cvv.org.br](https://cvv.org.br).

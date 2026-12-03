@@ -23,7 +23,6 @@ describe('Páginas e informações da API', () => {
       endpoint: '/api',
       banco: 'PostgreSQL',
       description: 'API para o projeto Saúde em Linhas',
-      environment: 'test',
     });
   });
 });

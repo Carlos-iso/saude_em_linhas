@@ -114,32 +114,6 @@ async function analisarRelato(conteudo) {
   };
 }
 
-// 2. Handlers HTTP para as rotas /generate e /upload-arquivo
-async function gerarPorUrl(req, res) {
-  try {
-    const msg = req.query.msg || 'Estou muito cansado';
-    const resultado = await openaiService.responderComRAG(msg);
-    res.json(resultado);
-  } catch (err) {
-    console.error('Erro em GET /generate:', err);
-    res.status(500).json({ erro: err.message });
-  }
-}
-
-async function uploadArquivo(req, res) {
-  try {
-    const caminho = req.body?.caminho || 'static/data.md';
-    const categoria = req.body?.categoria || 'Relatos e Protocolos Base';
-    const resultado = await openaiService.uploadArquivoEExtrairChunks(caminho, categoria);
-    res.json(resultado);
-  } catch (err) {
-    console.error('Erro em POST /upload-arquivo:', err);
-    res.status(500).json({ erro: err.message });
-  }
-}
-
 module.exports = {
   analisarRelato,
-  gerarPorUrl,
-  uploadArquivo,
 };
