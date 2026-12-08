@@ -70,6 +70,7 @@ saude_em_linhas/
 ├── services/
 │   └── service.db.js             # Pool de conexão com o PostgreSQL
 ├── routes/index.js               # Rotas GET (página inicial e /api)
+├── scripts/ingerir.js            # npm run ingerir: carrega a base de referência da IA
 ├── views/                        # Templates EJS (index e erro)
 ├── public/
 │   ├── javascripts/main.js       # Lógica da interface (envio do relato, exibição da carta)
@@ -165,6 +166,41 @@ CREATE TABLE EMOCAO (
 
 ---
 
+## Como alimentar a base de referência
+
+A IA consulta a tabela `recursos_apoio` antes de responder a um relato (RAG). O comando `npm run ingerir` carrega um arquivo nessa tabela: ele divide o texto em trechos, gera um embedding para cada trecho na OpenAI e grava tudo no banco do `.env`.
+
+```bash
+# Ver quantos trechos seriam gravados, sem chamar a OpenAI nem o banco
+npm run ingerir -- static/data.md --simular
+
+# Gravar de verdade
+npm run ingerir -- static/data.md --categoria "Protocolos" --fonte "Equipe Saúde em Linhas" --licenca "Própria"
+```
+
+| Opção | Obrigatória | O que faz |
+|---|---|---|
+| `--fonte` | sim (menos no `--simular`) | Quem publicou o material |
+| `--licenca` | sim (menos no `--simular`) | Licença do material (ex.: `Própria`, `Domínio público`, `CC BY 4.0`) |
+| `--categoria` | não | Categoria dos trechos (padrão: `Base de referência`) |
+| `--simular` | não | Só conta os trechos |
+
+**Como o texto é dividido:** arquivos `.md` e `.txt` com títulos `##` viram um trecho por título. Sem títulos, o texto é cortado em trechos de até ~800 caracteres, com sobreposição de ~150 entre um trecho e o seguinte, para nenhuma ideia ficar partida ao meio.
+
+**Reprocessar é seguro:** cada trecho guarda o nome do arquivo na coluna `origem`. Rodar o comando de novo com o mesmo arquivo apaga os trechos antigos dele e grava os novos, sem duplicar. Por isso, dois arquivos diferentes não podem ter o mesmo nome. Se a OpenAI falhar, nada é apagado.
+
+Áudio (`.mp3`, `.m4a`, `.wav`, `.webm`, `.ogg`) e vídeo (`.mp4`, `.mov`) já são reconhecidos, mas só serão aceitos quando a transcrição (Branch 5) estiver na `develop`.
+
+### Material da base
+
+Só entra material próprio, de domínio público ou com licença aberta. Registre aqui cada arquivo carregado:
+
+| Arquivo | Fonte | Licença |
+|---|---|---|
+| `static/data.md` | Equipe Saúde em Linhas | Própria |
+
+---
+
 ## Testes
 
 Os testes usam **Jest** e **Supertest** e **não precisam de banco real, de chave da OpenAI nem de `.env`**: o banco e a IA são substituídos por mocks.
@@ -188,7 +224,8 @@ tests/
 │   └── ia.js             # fetch do chat completions + SDK da OpenAI falsos
 ├── paginas.test.js       # GET / e GET /api
 ├── relato.test.js        # POST /relato: validação, análise, corte em 2000, IA falhando
-└── banco-fora.test.js    # Banco inacessível: o servidor continua respondendo
+├── banco-fora.test.js    # Banco inacessível: o servidor continua respondendo
+└── ingerir.test.js       # npm run ingerir: divisão em trechos, tipos de arquivo, gravação
 ```
 
 Novos testes devem ficar em `tests/` com o nome terminando em `.test.js`.

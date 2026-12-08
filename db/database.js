@@ -20,7 +20,7 @@ const catalogoInicial = [
   }
 ];
 
-async function initAndSeed() {
+async function criarEPopular() {
   await db.query(`CREATE EXTENSION IF NOT EXISTS vector;`);
   await db.query(`
     CREATE TABLE IF NOT EXISTS recursos_apoio (
@@ -36,6 +36,16 @@ async function initAndSeed() {
     );
   `);
 
+  // Colunas da ingestão pelo terminal (scripts/ingerir.js): de qual arquivo veio cada
+  // trecho, quem publicou o material e sob qual licença.
+  await db.query(`
+    ALTER TABLE recursos_apoio
+      ADD COLUMN IF NOT EXISTS origem TEXT,
+      ADD COLUMN IF NOT EXISTS fonte TEXT,
+      ADD COLUMN IF NOT EXISTS licenca TEXT;
+  `);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_recursos_apoio_origem ON recursos_apoio (origem);`);
+
   const { rows } = await db.query(`SELECT COUNT(*) FROM recursos_apoio`);
   if (Number(rows[0].count) === 0) {
     for (const item of catalogoInicial) {
@@ -46,6 +56,18 @@ async function initAndSeed() {
       );
     }
   }
+}
+
+// Roda uma vez por processo. Se falhar (ex.: banco fora), a próxima chamada tenta de novo.
+let inicializacao = null;
+function initAndSeed() {
+  if (!inicializacao) {
+    inicializacao = criarEPopular().catch(err => {
+      inicializacao = null;
+      throw err;
+    });
+  }
+  return inicializacao;
 }
 
 module.exports = {
