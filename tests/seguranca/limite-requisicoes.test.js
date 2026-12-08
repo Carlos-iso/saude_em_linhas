@@ -22,6 +22,7 @@ jest.mock('../../controllers/controller.report', () => ({
   enviarRelato: jest.fn((req, res) => res.json({ ok: true })),
 }));
 
+const { CONSENTIMENTO } = require('../mocks/consentimento');
 const request = require('supertest');
 
 const VARIAVEIS = ['NODE_ENV', 'RATE_LIMIT_ATIVO', 'RATE_LIMIT_RELATO_MAX', 'RATE_LIMIT_JANELA_MS', 'TRUST_PROXY'];
@@ -53,7 +54,7 @@ function carregarApp(env = {}) {
 }
 
 function postarRelato(app, xff) {
-  const req = request(app).post('/relato').send({ conteudo: 'relato de teste com tamanho ok' });
+  const req = request(app).post('/relato').send({ ...CONSENTIMENTO, conteudo: 'relato de teste com tamanho ok' });
   return xff ? req.set('X-Forwarded-For', xff) : req;
 }
 

@@ -97,7 +97,7 @@ A aplicação segue uma separação em camadas:
 #### Envio de um relato
 
 1. O JavaScript limita o texto no navegador a 1000 caracteres e habilita o botão apenas quando existe conteúdo.
-2. `handleSend()` realiza `POST /relato` com JSON `{ "conteudo": "..." }`.
+2. `handleSend()` realiza `POST /relato` com JSON `{ "conteudo": "...", "consentimento": true, "consentimento_internacional": true, "versao_politica": "v1" }`.
 3. `app.js` encaminha a requisição ao controller `enviarRelato`.
 4. `controller.report.js` exige pelo menos 10 caracteres após remover espaços das extremidades.
 5. O texto é recortado para no máximo 2000 caracteres.
@@ -157,7 +157,7 @@ O caminho de geração existente é:
 
 - **Análise de `POST /relato`:** o contexto RAG é incluído no prompt enviado ao endpoint de chat completions junto ao relato. A API deve retornar somente JSON válido. Se não houver contexto porque a busca falhou, o controller mantém a análise padrão com apenas o relato.
 
-O fallback em caso de erro no RAG é a continuação da análise sem contexto vetorial. Caso a consulta ao banco falhe durante `buscarContextoSimilar()`, o erro é registrado em `analisarRelato()` e o fluxo segue para a IA. Já no front-end, qualquer falha HTTP ou de rede em `/relato` ativa uma análise local que não depende da API.
+O fallback em caso de erro no RAG é a continuação da análise sem contexto vetorial. Caso a consulta ao banco falhe durante `buscarContextoSimilar()`, o erro é registrado em `analisarRelato()` e o fluxo segue para a IA. Já no front-end, falha da IA, do servidor ou da rede mostra um aviso e uma carta local com o selo "RESPOSTA OFFLINE" e o contato do CVV; erros 400 e 429 mostram só o aviso.
 
 ## 4. Banco de Dados e Variáveis de Ambiente
 

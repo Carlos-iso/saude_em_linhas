@@ -2,6 +2,7 @@
 // que recusa conexão (ver tests/setup.js). Só a IA é mockada.
 jest.mock('openai', () => require('./mocks/ia').OpenAIMock);
 
+const { CONSENTIMENTO } = require('./mocks/consentimento');
 const request = require('supertest');
 const ia = require('./mocks/ia');
 
@@ -48,7 +49,7 @@ describe('Banco fora do ar', () => {
   test('POST /relato ainda devolve a análise da IA', async () => {
     const res = await request(app)
       .post('/relato')
-      .send({ conteudo: 'Estou muito cansado e preocupado com o trabalho.' });
+      .send({ ...CONSENTIMENTO, conteudo: 'Estou muito cansado e preocupado com o trabalho.' });
 
     expect(res.status).toBe(200);
     expect(res.body.conselho).toBe(ia.analisePadrao.conselho);
