@@ -1,6 +1,7 @@
 jest.mock('../services/service.db', () => require('./mocks/db'));
 jest.mock('openai', () => require('./mocks/ia').OpenAIMock);
 
+const { CONSENTIMENTO } = require('./mocks/consentimento');
 const request = require('supertest');
 const app = require('../app');
 const pool = require('../services/service.db');
@@ -26,11 +27,11 @@ afterEach(() => {
 
 describe('POST /relato — validação', () => {
   test.each([
-    ['sem conteudo', {}],
-    ['com texto vazio', { conteudo: '' }],
-    ['só com espaços', { conteudo: '          ' }],
-    ['com menos de 10 caracteres', { conteudo: 'curto' }],
-    ['com menos de 10 caracteres após o trim', { conteudo: '   123456789   ' }],
+    ['sem conteudo', { ...CONSENTIMENTO }],
+    ['com texto vazio', { ...CONSENTIMENTO, conteudo: '' }],
+    ['só com espaços', { ...CONSENTIMENTO, conteudo: '          ' }],
+    ['com menos de 10 caracteres', { ...CONSENTIMENTO, conteudo: 'curto' }],
+    ['com menos de 10 caracteres após o trim', { ...CONSENTIMENTO, conteudo: '   123456789   ' }],
   ])('%s → 400', async (_caso, corpo) => {
     const res = await request(app).post('/relato').send(corpo);
 
@@ -43,7 +44,7 @@ describe('POST /relato — validação', () => {
 
 describe('POST /relato — análise', () => {
   test('texto válido com IA mockada → 200 com todos os campos', async () => {
-    const res = await request(app).post('/relato').send({ conteudo: TEXTO_VALIDO });
+    const res = await request(app).post('/relato').send({ ...CONSENTIMENTO, conteudo: TEXTO_VALIDO });
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
@@ -64,7 +65,7 @@ describe('POST /relato — análise', () => {
   test('nivel_urgencia fora de 1–3 vira 1 e campos ausentes recebem padrão', async () => {
     ia.mockFetchIAConteudo(JSON.stringify({ conselho: 'Olá', nivel_urgencia: 7 }));
 
-    const res = await request(app).post('/relato').send({ conteudo: TEXTO_VALIDO });
+    const res = await request(app).post('/relato').send({ ...CONSENTIMENTO, conteudo: TEXTO_VALIDO });
 
     expect(res.status).toBe(200);
     expect(res.body.nivel_urgencia).toBe(1);
@@ -77,7 +78,7 @@ describe('POST /relato — análise', () => {
   test('mais de 2000 caracteres → o texto salvo é cortado em 2000', async () => {
     const longo = 'a'.repeat(2500);
 
-    const res = await request(app).post('/relato').send({ conteudo: longo });
+    const res = await request(app).post('/relato').send({ ...CONSENTIMENTO, conteudo: longo });
 
     expect(res.status).toBe(200);
     const insert = chamadasInsertRelato();
@@ -96,7 +97,7 @@ describe('POST /relato — IA falhando', () => {
   test('IA responde com erro HTTP → 502 com mensagem de erro', async () => {
     ia.mockFetchIAFalha(500);
 
-    const res = await request(app).post('/relato').send({ conteudo: TEXTO_VALIDO });
+    const res = await request(app).post('/relato').send({ ...CONSENTIMENTO, conteudo: TEXTO_VALIDO });
 
     expect(res.status).toBe(502);
     expect(res.body).toEqual({ erro: 'Erro ao consultar a IA.' });
@@ -105,7 +106,7 @@ describe('POST /relato — IA falhando', () => {
   test('IA inacessível (falha de rede) → 502', async () => {
     ia.mockFetchIAFalhaRede();
 
-    const res = await request(app).post('/relato').send({ conteudo: TEXTO_VALIDO });
+    const res = await request(app).post('/relato').send({ ...CONSENTIMENTO, conteudo: TEXTO_VALIDO });
 
     expect(res.status).toBe(502);
     expect(res.body).toEqual({ erro: 'Erro ao consultar a IA.' });
@@ -114,8 +115,27 @@ describe('POST /relato — IA falhando', () => {
   test('IA responde algo que não é JSON → 502', async () => {
     ia.mockFetchIAConteudo('isso não é json');
 
-    const res = await request(app).post('/relato').send({ conteudo: TEXTO_VALIDO });
+    const res = await request(app).post('/relato').send({ ...CONSENTIMENTO, conteudo: TEXTO_VALIDO });
 
     expect(res.status).toBe(502);
+  });
+});
+
+describe('POST /relato — consentimento (LGPD)', () => {
+  test.each([
+    ['sem consentimento', { consentimento: undefined }],
+    ['consentimento como texto', { consentimento: 'true' }],
+    ['sem autorização internacional', { consentimento_internacional: false }],
+    ['sem versão da política', { versao_politica: undefined }],
+    ['versão antiga da política', { versao_politica: 'v0' }],
+  ])('%s → 400, sem salvar nem chamar a IA', async (_caso, mudanca) => {
+    const res = await request(app)
+      .post('/relato')
+      .send({ ...CONSENTIMENTO, ...mudanca, conteudo: TEXTO_VALIDO });
+
+    expect(res.status).toBe(400);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(ia.openai.embeddings.create).not.toHaveBeenCalled();
+    expect(chamadasInsertRelato()).toHaveLength(0);
   });
 });

@@ -27,6 +27,7 @@ jest.mock('../../controllers/controller.ai', () => ({
   }),
 }));
 
+const { CONSENTIMENTO } = require('../mocks/consentimento');
 const request = require('supertest');
 const app = require('../../app');
 
@@ -46,7 +47,7 @@ describe('Tarefa 3 — limite do corpo JSON', () => {
     const res = await request(app)
       .post('/relato')
       .set('Content-Type', 'application/json')
-      .send(JSON.stringify({ conteudo: 'a'.repeat(11000) }));
+      .send(JSON.stringify({ ...CONSENTIMENTO, conteudo: 'a'.repeat(11000) }));
     expect(res.status).toBe(413);
     expect(res.headers['content-type']).toMatch(/json/);
     expect(res.body).toEqual({ erro: 'Texto muito grande.' });
@@ -60,7 +61,7 @@ describe('Tarefa 3 — limite do corpo JSON', () => {
     const res = await request(app)
       .post('/relato')
       .set('Content-Type', 'application/json')
-      .send(JSON.stringify({ conteudo: texto }));
+      .send(JSON.stringify({ ...CONSENTIMENTO, conteudo: texto }));
     expect(res.status).not.toBe(413);
     expect(res.status).toBe(200);
   });
@@ -98,9 +99,9 @@ describe('Tarefa 4 — urlencoded e tipos inesperados em /relato', () => {
   });
 
   test.each([
-    ['número', { conteudo: 123 }],
-    ['array', { conteudo: ['a'] }],
-    ['objeto', { conteudo: { a: 1 } }],
+    ['número', { ...CONSENTIMENTO, conteudo: 123 }],
+    ['array', { ...CONSENTIMENTO, conteudo: ['a'] }],
+    ['objeto', { ...CONSENTIMENTO, conteudo: { a: 1 } }],
   ])('d) conteudo do tipo %s não derruba o processo', async (_nome, corpo) => {
     const rejeicoes = [];
     const aoRejeitar = motivo => rejeicoes.push(motivo);

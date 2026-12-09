@@ -14,6 +14,13 @@ describe('Páginas e informações da API', () => {
     expect(res.text).toContain('Saúde em Linhas');
   });
 
+  test('GET /privacidade responde 200 com a política', async () => {
+    const res = await request(app).get('/privacidade');
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('Política de Privacidade');
+  });
+
   test('GET /api responde 200 com o JSON de informações', async () => {
     const res = await request(app).get('/api');
 
