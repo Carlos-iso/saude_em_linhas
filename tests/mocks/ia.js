@@ -10,6 +10,7 @@
 //   ia.mockFetchIAFalha(500);            // IA responde com erro HTTP
 //   ia.mockFetchIAFalhaRede();           // fetch rejeita (sem rede)
 //   ia.openai.responses.create.mockResolvedValueOnce({ output_text: '...' });
+//   ia.openai.audio.transcriptions.create.mockResolvedValueOnce({ text: '...' });
 
 const analisePadrao = {
   conselho: 'Olá,\nObrigado por compartilhar.\nAtenciosamente,\nSistema de Apoio Emocional',
@@ -28,6 +29,7 @@ const openai = {
   embeddings: { create: jest.fn() },
   files: { create: jest.fn() },
   responses: { create: jest.fn() },
+  audio: { transcriptions: { create: jest.fn() } },
 };
 
 // `new OpenAI(...)` devolve sempre a mesma instância mockada.
@@ -82,6 +84,8 @@ function resetarIaMock() {
   openai.files.create.mockResolvedValue({ id: 'file-teste' });
   openai.responses.create.mockReset();
   openai.responses.create.mockResolvedValue({ output_text: 'Carta de apoio de teste' });
+  openai.audio.transcriptions.create.mockReset();
+  openai.audio.transcriptions.create.mockResolvedValue({ text: 'Texto transcrito de teste' });
   mockFetchIA();
 }
 
