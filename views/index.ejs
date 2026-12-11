@@ -1,11 +1,405 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title><%= title %></title>
-    <link rel="stylesheet" href="/stylesheets/style.css" />
-  </head>
-  <body>
-    <h1><%= title %></h1>
-    <p>Welcome to <%= title %></p>
-  </body>
+<html lang="pt-BR">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title><%= title %></title>
+		<link rel="stylesheet" href="/stylesheets/style.css" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Lora:wght@400;600&family=Special+Elite&family=Courier+Prime&display=swap"
+			rel="stylesheet"
+		/>
+		<link
+			rel="shortcut icon"
+			href="/favicon.svg"
+			type="image/x-icon"
+		/>
+	</head>
+	<body>
+		<a class="skip-link" href="#letterInput">Pular para a carta</a>
+		<!-- Ambient orbs -->
+		<div class="orbs" aria-hidden="true">
+			<div class="orb orb-amber"></div>
+			<div class="orb orb-blue"></div>
+			<div class="orb orb-lilac"></div>
+		</div>
+
+		<!-- ── NAVBAR ── -->
+		<nav>
+			<div class="nav-brand">
+				<div class="nav-icon">
+					<svg aria-hidden="true" focusable="false"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<rect width="20" height="16" x="2" y="4" rx="2" />
+						<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+					</svg>
+				</div>
+				<div class="nav-title-wrap">
+					<span class="nav-title">Carta Anônima</span>
+					<span class="nav-sub">Saúde Mental no Trabalho</span>
+				</div>
+			</div>
+			<div class="nav-badge">
+				<svg aria-hidden="true" focusable="false"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				>
+					<rect width="11" height="11" x="1" y="11" rx="2" />
+					<path d="M17 11a4 4 0 0 0-8 0" />
+					<circle cx="12" cy="17" r="1" />
+				</svg>
+				<span>Sem nome nem cadastro</span>
+			</div>
+		</nav>
+
+		<!-- ── MAIN ── -->
+		<main class="main">
+			<!-- ── HERO ── -->
+			<div class="hero">
+				<div class="hero-badge">
+					<svg aria-hidden="true" focusable="false"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path
+							d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"
+						/>
+					</svg>
+					<span>UM ESPAÇO PARA DESABAFAR</span>
+				</div>
+				<h1>
+					Como você está se sentindo<br />
+					<span class="hero-gradient">hoje no trabalho?</span>
+				</h1>
+				<p class="hero-sub">
+					Escreva livremente sobre o que está pesando. Nossa ferramenta lê com empatia e
+					responde com orientações personalizadas.
+				</p>
+			</div>
+
+			<!-- ── LETTER CARD ── -->
+			<div class="card letter-card">
+				<div class="card-glow-top"></div>
+				<div class="letter-body">
+					<div class="letter-header">
+						<div class="letter-header-left">
+							<div class="letter-icon">
+								<svg aria-hidden="true" focusable="false"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<rect width="20" height="16" x="2" y="4" rx="2" />
+									<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+								</svg>
+							</div>
+							<div>
+								<h2 class="letter-label"><label for="letterInput">Escreva sua carta</label></h2>
+								<p class="letter-sublabel" id="letterHelp">
+									Não escreva nomes, e-mails, telefones ou dados que identifiquem você ou outras pessoas.
+								</p>
+							</div>
+						</div>
+						<!-- Stamp -->
+						<div class="stamp" aria-hidden="true">
+							<svg aria-hidden="true" focusable="false" width="80" height="80" style="position: absolute; inset: 0">
+								<circle
+									cx="40"
+									cy="40"
+									r="37"
+									fill="none"
+									stroke="#FAC775"
+									stroke-width="1"
+									stroke-dasharray="4 3"
+									stroke-opacity="0.4"
+								/>
+								<circle
+									cx="40"
+									cy="40"
+									r="31"
+									fill="rgba(250,199,117,0.05)"
+									stroke="#FAC775"
+									stroke-width="1"
+									stroke-opacity="0.25"
+								/>
+							</svg>
+							<div class="stamp-inner">
+								<span class="stamp-100">SEM</span>
+								<span class="stamp-shield">
+									<svg aria-hidden="true" focusable="false"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									>
+										<path
+											d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+										/>
+									</svg>
+								</span>
+								<span class="stamp-anon">CADASTRO</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Textarea -->
+					<div class="textarea-wrap">
+						<div class="textarea-margin"></div>
+						<textarea
+							id="letterInput"
+							rows="8"
+							maxlength="2000"
+							aria-describedby="letterHelp charCount"
+							placeholder="Escreva aqui sua carta… Fale sobre o que está pesando, o que sentiu hoje, como está se sentindo."
+						></textarea>
+					</div>
+
+					<!-- Consentimento (LGPD) -->
+					<fieldset class="consent" id="consentBlock" data-versao="<%= versaoPolitica %>">
+						<legend>Antes de enviar</legend>
+						<ul>
+							<li><strong>O que coletamos:</strong> o texto da sua carta, que pode revelar informações sobre sua saúde.</li>
+							<li><strong>Para quê:</strong> gerar a resposta de apoio e guardar o registro para análise do projeto.</li>
+							<li><strong>Para onde vai:</strong> o texto é enviado à OpenAI, <strong>fora do Brasil</strong> (LGPD, art. 33).</li>
+							<li><strong>Áudio:</strong> se houver gravação por voz, o áudio é descartado após virar texto.</li>
+							<li><strong>Tempo de guarda:</strong> a carta e a análise (emoção, categoria e urgência) são salvas por inteiro por 6 meses, depois são apagadas.</li>
+							<li><strong>Seus direitos (art. 18):</strong> pedir acesso, correção ou exclusão e revogar o consentimento.</li>
+						</ul>
+						<label class="consent-item">
+							<input type="checkbox" id="consentData" />
+							<span>Autorizo o armazenamento e a análise da minha carta, inclusive de informações sobre minha saúde.</span>
+						</label>
+						<label class="consent-item">
+							<input type="checkbox" id="consentTransfer" />
+							<span>Autorizo o envio da minha carta para <strong>fora do Brasil</strong>.</span>
+						</label>
+						<label class="consent-item">
+							<input type="checkbox" id="consentPolicy" />
+							<span>Li e concordo com a Política de Privacidade.</span>
+						</label>
+						<p><a href="/privacidade" target="_blank" rel="noopener">Ler a Política de Privacidade<span class="sr-only"> (abre em nova aba)</span></a></p>
+					</fieldset>
+
+					<p class="form-error hidden" id="formError" role="alert"></p>
+					<p class="send-hint" id="sendHint">Marque as três caixas para liberar o envio.</p>
+
+					<!-- Bottom bar -->
+					<div class="letter-bottom">
+						<div class="letter-counter">
+							<span class="counter-text" id="charCount">0/2000 caracteres</span>
+							<div class="counter-dots" id="dots" aria-hidden="true"></div>
+						</div>
+						<div class="letter-actions">
+							<!-- Espaço reservado para o botão de microfone (card do Pablo) -->
+							<div class="mic-slot" id="micSlot"></div>
+							<button type="button" class="btn-send" id="sendBtn" aria-describedby="sendHint" disabled>
+								<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="m22 2-7 20-4-9-9-4Z" />
+									<path d="M22 2 11 13" />
+								</svg>
+								<span id="sendLabel">ENVIAR CARTA</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<p class="sr-only" id="status" role="status"></p>
+
+			<!-- ── ERRO REAL ── -->
+			<div class="error-box hidden" id="errorBox" role="alert" tabindex="-1">
+				<h2>A resposta da inteligência artificial não veio</h2>
+				<p id="errorMessage"></p>
+				<p>Se você precisa conversar agora, ligue <a href="tel:188">188 (CVV)</a>, gratuito, 24 horas.</p>
+			</div>
+
+			<div id="resultAnchor"></div>
+
+			<!-- ── FAIXA FIXA CVV: acima da carta ── -->
+			<aside class="cvv-bar hidden" id="cvvBar" aria-label="Apoio imediato">
+				<p><strong>Você não precisa passar por isso sozinho.</strong> O CVV atende de graça, 24 horas.</p>
+				<div>
+					<a href="tel:188">Ligar 188</a>
+					<a href="https://www.cvv.org.br/" target="_blank" rel="noopener noreferrer">cvv.org.br<span class="sr-only"> (abre em nova aba)</span></a>
+				</div>
+			</aside>
+
+			<!-- ── AI RESPONSE (hidden until result) ── -->
+			<div class="result-grid hidden" id="resultGrid">
+				<!-- Left — AI letter -->
+				<div class="card response-card">
+					<div class="card-glow-amber"></div>
+					<div class="response-card-body">
+						<div class="resp-header">
+							<div class="resp-icon resp-icon-amber">
+								<svg aria-hidden="true" focusable="false"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<rect width="20" height="16" x="2" y="4" rx="2" />
+									<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+								</svg>
+							</div>
+							<div>
+								<h2 class="resp-label" id="respTitle" tabindex="-1">Sua resposta chegou</h2>
+								<p class="resp-sub" id="respSub">Gerada por inteligência artificial. Não é atendimento profissional.</p>
+							</div>
+						</div>
+						<p class="offline-badge hidden" id="offlineBadge">RESPOSTA OFFLINE</p>
+						<div class="emotion-chip" id="emotionChip">
+							<svg aria-hidden="true" focusable="false"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path
+									d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 1.5C10.5 3.5 9.26 3 7.5 3a5.5 5.5 0 0 0-5.5 5.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+								/>
+							</svg>
+							<span id="emotionLabel">—</span>
+						</div>
+						<hr class="divider" />
+						<button type="button" class="btn-reset btn-skip hidden" id="skipBtn">MOSTRAR TEXTO COMPLETO</button>
+						<div id="letterArea" aria-live="polite">
+							<p class="sr-only" id="responseFull"></p>
+							<div class="response-text" id="responseText"></div>
+						</div>
+						<div class="resp-actions" id="respActions">
+							<button type="button" class="btn-reset" id="copyBtn">COPIAR CARTA</button>
+							<button type="button" class="btn-reset" id="downloadBtn">BAIXAR CARTA</button>
+							<button type="button" class="btn-reset" id="resetBtn">NOVA CARTA</button>
+						</div>
+						<p class="action-status" id="actionStatus" role="status"></p>
+					</div>
+				</div>
+
+				<!-- Right — Recommendations -->
+				<div class="card recs-card" id="recsCard">
+					<div class="card-glow-blue"></div>
+					<div class="recs-body">
+						<div class="resp-header">
+							<div class="resp-icon resp-icon-blue">
+								<svg aria-hidden="true" focusable="false"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path
+										d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"
+									/>
+								</svg>
+							</div>
+							<div>
+								<h2 class="resp-label">Recomendações para você</h2>
+								<p class="resp-sub">Sugeridas pela IA. Confira antes de confiar.</p>
+							</div>
+						</div>
+						<hr class="divider" />
+						<ul class="recs-grid" id="recsGrid"></ul>
+					</div>
+				</div>
+			</div>
+
+			<!-- ── PROCESS TIMELINE ── -->
+			<div class="card timeline-card">
+				<div class="card-glow-multi"></div>
+				<div class="timeline-body">
+					<div class="timeline-header">
+						<div class="timeline-title">
+							<svg aria-hidden="true" focusable="false"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path
+									d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+								/>
+								<circle cx="12" cy="12" r="3" />
+							</svg>
+							<h2>Como analisamos sua carta</h2>
+						</div>
+						<div class="timeline-badge">
+							<svg aria-hidden="true" focusable="false"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path
+									d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+								/>
+							</svg>
+							<a href="/privacidade">Como tratamos seus dados</a>
+						</div>
+					</div>
+					<ol class="steps-row" id="stepsRow"></ol>
+				</div>
+			</div>
+
+			<!-- ── FOOTER ── -->
+			<footer class="footer">
+				<a class="footer-pill" href="tel:188">
+					<svg aria-hidden="true" focusable="false"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path
+							d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 10.5a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.56 0h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 7.91a16 16 0 0 0 6.12 6.12l.88-.88a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 15.5"
+						/>
+					</svg>
+					<span
+						>Em crise? Ligue <strong>188 (CVV)</strong> — gratuito 24
+						horas</span
+					>
+				</a>
+				<p class="footer-links">
+					<a href="https://www.cvv.org.br/" target="_blank" rel="noopener noreferrer">Site e chat do CVV<span class="sr-only"> (abre em nova aba)</span></a>
+					<a href="/privacidade">Política de Privacidade</a>
+					<button type="button" class="link-btn" id="revokeBtn">Revogar consentimento</button>
+				</p>
+				<p class="revoke-status" id="revokeStatus" role="status"></p>
+			</footer>
+		</main>
+
+		<script src="/javascripts/main.js"></script>
+	</body>
 </html>

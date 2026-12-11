@@ -1,44 +1,39 @@
-let createError = require('http-errors');
-let express = require('express');
-let path = require('path');
-let cookieParser = require('cookie-parser');
-let logger = require('morgan');
-let favicon = require('serve-favicon');
+// .env.local é gerado pelo `neon deploy` / `neon env pull`
+require('dotenv').config({ path: ['.env.local', '.env'], quiet: true });
 
-let indexRouter = require('./routes/index');
-let usersRouter = require('./routes/users');
+const express  = require('express');
+const path     = require('path');
 
-let app = express();
+// Inicializa o pool ao subir o app
+require('./services/service.db');
 
-app.use(favicon(path.join(__dirname, 'public', 'images', 'icons', 'favicon.svg')));
+const { enviarRelato } = require('./controllers/controller.report');
+const { naoEncontrado, tratarErro, capturarErros } = require('./middleware/middleware.erros');
+const { limitadorRelato, configurarProxy } = require('./middleware/middleware.limites');
+const { cabecalhosSeguranca } = require('./middleware/middleware.seguranca');
 
-// view engine setup
-app.set('views', path.join(__dirname, 'views'));
+const app = express();
+configurarProxy(app);
+app.use(cabecalhosSeguranca());
+
+// ── View engine ────────────────────────────────────────────────────────────
 app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
 
-app.use(logger('dev'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-app.use(cookieParser());
+// ── Middlewares ────────────────────────────────────────────────────────────
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// ── Rotas ──────────────────────────────────────────────────────────────────
+const indexRouter = require('./routes/index');
 app.use('/', indexRouter);
-app.use('/users', usersRouter);
 
-// catch 404 and forward to error handler
-app.use(function(req, res, next) {
-  next(createError(404));
-});
+// Único endpoint de escrita — anônimo por design
+app.post('/relato', limitadorRelato, capturarErros(enviarRelato));
 
-// error handler
-app.use(function(err, req, res, next) {
-  // set locals, only providing error in development
-  res.locals.message = err.message;
-  res.locals.error = req.app.get('env') === 'development' ? err : {};
-
-  // render the error page
-  res.status(err.status || 500);
-  res.render('error');
-});
+// ── 404 e handler de erros ──────────────────────────────────────────────────
+app.use(naoEncontrado);
+app.use(tratarErro);
 
 module.exports = app;
