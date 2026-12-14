@@ -7,9 +7,12 @@
 // O provedor fica isolado aqui: trocar de IA mexe só neste arquivo.
 // Hoje: OpenAI (gpt-4o-mini-transcribe).
 const OpenAI = require('openai');
+const { baseURL, comPrazo } = require('./service.openai');
 
 const MODELO = process.env.TRANSCRICAO_MODEL || 'gpt-4o-mini-transcribe';
 const IDIOMA = process.env.TRANSCRICAO_IDIOMA || 'pt';
+// O front desiste em 60 s, então o servidor precisa responder antes.
+const TRANSCRICAO_TIMEOUT_MS = Number(process.env.TRANSCRICAO_TIMEOUT_MS) || 45000;
 
 // Limite da API da OpenAI para arquivos de áudio
 const TAMANHO_MAXIMO = 25 * 1024 * 1024;
@@ -46,7 +49,10 @@ class ErroTranscricao extends Error {
 let cliente;
 function obterCliente() {
   if (!cliente) {
-    cliente = new OpenAI({ apiKey: process.env.IA_API_KEY || process.env.OPENAI_API_KEY });
+    cliente = new OpenAI({
+      apiKey: process.env.IA_API_KEY || process.env.OPENAI_API_KEY,
+      baseURL,
+    });
   }
   return cliente;
 }
@@ -90,13 +96,14 @@ async function transcrever(buffer, nomeArquivo, mimeType) {
 
   let resposta;
   try {
-    resposta = await obterCliente().audio.transcriptions.create({
+    resposta = await comPrazo(TRANSCRICAO_TIMEOUT_MS, opcoes => obterCliente().audio.transcriptions.create({
       file: arquivo,
       model: MODELO,
       language: IDIOMA,
-    });
+    }, opcoes));
   } catch (err) {
-    throw new ErroTranscricao(`Falha ao transcrever o áudio: ${err.message}`);
+    // comPrazo() já descarta err.message do provedor (mantém só o prazo ou status/código)
+    throw new ErroTranscricao(`Falha ao transcrever o áudio: ${err.message}`, 502);
   }
 
   const texto = typeof resposta === 'string' ? resposta : resposta?.text;
