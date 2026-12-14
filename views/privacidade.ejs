@@ -4,12 +4,24 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title><%= title %></title>
+		<script src="/javascripts/tema.js"></script>
 		<link rel="stylesheet" href="/stylesheets/style.css" />
 		<link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml" />
 	</head>
 	<body>
 		<main class="main policy">
-			<p><a href="/">← Voltar para a carta</a></p>
+			<div class="policy-top">
+				<p><a href="/">← Voltar para a carta</a></p>
+				<button type="button" class="btn-tema" id="temaBtn" aria-label="Ativar modo claro">
+					<svg class="icon-sol" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<circle cx="12" cy="12" r="4" />
+						<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+					</svg>
+					<svg class="icon-lua" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+					</svg>
+				</button>
+			</div>
 			<h1>Política de Privacidade</h1>
 			<p>Versão <%= versaoPolitica %>.</p>
 
@@ -79,12 +91,16 @@
 				Quando a gravação por voz estiver disponível, o áudio servirá só para você não precisar digitar: ele é transcrito na hora e o texto aparece no campo da carta, para você revisar antes de enviar. O áudio não é salvo no nosso servidor nem no banco de dados. A transcrição é feita pela OpenAI, que, segundo a própria empresa, não guarda o áudio nem o usa para treinar seus modelos (<a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">fonte, em inglês</a>).
 			</p>
 
-			<h2>Aceite guardado no seu navegador</h2>
+			<h2>Aceite e tema guardados no seu navegador</h2>
 			<p>
 				Seu aceite fica salvo neste navegador, com a versão da política, para você não precisar
 				marcar de novo. Ao enviar uma carta, a versão aceita também é salva junto dela. Se a política
 				mudar, pedimos de novo. O link "Revogar consentimento", no rodapé, apaga esse aceite,
 				mas não apaga cartas já enviadas. Para isso, use o contato acima.
+			</p>
+			<p>
+				Se você trocar entre o modo claro e o escuro, essa preferência também fica salva só neste
+				navegador. Ela não é enviada ao nosso servidor, e revogar o consentimento não a apaga.
 			</p>
 
 			<h2>Cookies e métricas</h2>
