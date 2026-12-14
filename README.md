@@ -101,13 +101,25 @@ Exemplo de resposta do `POST /relato`:
 }
 ```
 
+### Quando a IA erra ou demora
+
+| Situação | O que o `POST /relato` devolve |
+|---|---|
+| A IA não responde em 30 segundos (`IA_TIMEOUT_MS`), dá erro HTTP ou está sem rede | `502` com `{ "erro": "Erro ao consultar a IA." }` |
+| A IA responde com JSON quebrado ou sem a carta | Tenta de novo uma vez. Se falhar, `200` com uma carta padrão do servidor, que traz o telefone do CVV |
+| `nivel_urgencia` fora de 1, 2 ou 3 | Vira `1` |
+| Música ou link com URL que não é `https://` | O item é descartado |
+| Recomendações ou textos demais | No máximo 3 músicas, 2 livros e 2 links, com textos cortados |
+
+A carta padrão usa `nivel_urgencia: 2` para a tela mostrar o CVV, já que o relato não foi avaliado. Ela não é gravada como análise: o relato fica salvo com `ANALISE` e `NIVEL_URGENCIA` vazios.
+
 ---
 
 ## Banco de dados
 
 A aplicação utiliza duas tabelas no PostgreSQL:
 
-- **REGISTROS** — `ID_RELATO`, `CONTEUDO`, `ANALISE`, `NIVEL_URGENCIA`
+- **REGISTROS** — `ID_RELATO`, `CONTEUDO`, `ANALISE`, `NIVEL_URGENCIA`, `CRIADO_EM`
 - **EMOCAO** — `ID_EMOCAO`, `NOME_EMOCAO`, `CATEGORIA`, `NIVEL_RISCO`
 
 Exemplo de criação:
@@ -117,8 +129,10 @@ CREATE TABLE REGISTROS (
   ID_RELATO      SERIAL PRIMARY KEY,
   CONTEUDO       TEXT NOT NULL,
   ANALISE        VARCHAR(100),
-  NIVEL_URGENCIA INT
+  NIVEL_URGENCIA INT,
+  CRIADO_EM      DATE NOT NULL DEFAULT CURRENT_DATE
 );
+CREATE INDEX IDX_REGISTROS_CRIADO_EM ON REGISTROS (CRIADO_EM);
 
 CREATE TABLE EMOCAO (
   ID_EMOCAO   SERIAL PRIMARY KEY,
@@ -199,6 +213,24 @@ Só entra material próprio, de domínio público ou com licença aberta. Regist
 |---|---|---|
 | `static/data.md` | Equipe Saúde em Linhas | Própria |
 
+## Exclusão automática dos relatos (prazo de 6 meses)
+
+A Política de Privacidade (`/privacidade`) diz que cada relato fica guardado por **6 meses** e depois é apagado. Para isso, a tabela `REGISTROS` tem a coluna `CRIADO_EM`, preenchida pelo próprio banco no momento do envio. Ela guarda **só a data, sem o horário** (minimização de dados). Relatos que já existiam antes da coluna receberam a data em que ela foi criada.
+
+```bash
+# Ver quantos relatos seriam apagados, sem apagar nada
+npm run limpar-relatos -- --simular
+
+# Apagar os relatos com mais de 6 meses
+npm run limpar-relatos
+```
+
+O comando usa o banco do `.env` (`DATABASE_URL_UNPOOLED` ou, sem ela, `DATABASE_URL`) e apaga os relatos com `CRIADO_EM` anterior a `CURRENT_DATE - INTERVAL '6 months'`. Um relato que completa 6 meses hoje ainda fica; ele sai na execução de amanhã. A saída mostra **só a quantidade** de relatos: o script nunca lê a coluna `CONTEUDO`. Se o banco estiver fora do ar, ele mostra o erro e termina com código 1 (desiste depois de 15 s sem conexão).
+
+**Quando roda sozinho:** todo dia às 03:00 (horário de Brasília), pelo GitHub Actions (`.github/workflows/limpar-relatos.yml`). O workflow usa o secret `DATABASE_URL` do repositório e só é agendado a partir da `main`. Para rodar na hora: aba **Actions → Limpar relatos antigos → Run workflow** (marque "Só contar, sem apagar" para simular).
+
+**Antes do primeiro uso**, rode `npm run db:migrate` para criar a coluna `CRIADO_EM` e o índice.
+
 ---
 
 ## Testes
@@ -221,11 +253,14 @@ tests/
 ├── setup.js              # Define variáveis de ambiente falsas antes de cada arquivo
 ├── mocks/
 │   ├── db.js             # Pool do PostgreSQL falso (pool.query é um jest.fn)
-│   └── ia.js             # fetch do chat completions + SDK da OpenAI falsos
+│   └── ia.js             # SDK da OpenAI falso (chat, embeddings e arquivos)
 ├── paginas.test.js       # GET / e GET /api
 ├── relato.test.js        # POST /relato: validação, análise, corte em 2000, IA falhando
+├── robustez-ia.test.js   # IA com JSON quebrado, urgência inválida, links inseguros
+├── ia-timeout.test.js    # IA que não responde: SDK real contra um servidor local
 ├── banco-fora.test.js    # Banco inacessível: o servidor continua respondendo
-└── ingerir.test.js       # npm run ingerir: divisão em trechos, tipos de arquivo, gravação
+├── ingerir.test.js       # npm run ingerir: divisão em trechos, tipos de arquivo, gravação
+└── limpar-relatos.test.js # npm run limpar-relatos: prazo de 6 meses, --simular, banco fora
 ```
 
 Novos testes devem ficar em `tests/` com o nome terminando em `.test.js`.
@@ -261,14 +296,15 @@ expect(pool.query).toHaveBeenCalledWith(expect.stringMatching(/INSERT INTO REGIS
 
 | Função | O que faz |
 |---|---|
-| `ia.mockFetchIA()` | A IA responde `ia.analisePadrao` (JSON válido) |
-| `ia.mockFetchIA({ nivel_urgencia: 3 })` | Igual, sobrescrevendo campos |
-| `ia.mockFetchIAConteudo('texto bruto')` | A IA responde exatamente esse texto (ex.: JSON inválido) |
-| `ia.mockFetchIAFalha(500)` | A IA responde com erro HTTP |
-| `ia.mockFetchIAFalhaRede()` | O `fetch` rejeita (sem rede) |
+| `ia.mockIA()` | A IA responde `ia.analisePadrao` (JSON válido) |
+| `ia.mockIA({ nivel_urgencia: 3 })` | Igual, sobrescrevendo campos |
+| `ia.mockIAConteudo('texto bruto')` | A IA responde exatamente esse texto (ex.: JSON inválido). Com mais de um argumento, responde um por tentativa |
+| `ia.mockIAFalha(500)` | A IA responde com erro HTTP |
+| `ia.mockIAFalhaRede()` | A chamada falha (sem rede) |
+| `ia.chat` | `jest.fn` da chamada do chat |
 | `ia.openai.embeddings.create` / `files.create` / `responses.create` | `jest.fn` do SDK — use `mockResolvedValueOnce`, `mockRejectedValueOnce`, `toHaveBeenCalled` |
 
-Para inspecionar o que foi enviado à IA: `JSON.parse(global.fetch.mock.calls[0][1].body)`.
+Para inspecionar o que foi enviado à IA: `ia.chat.mock.calls[0][0]`.
 
 > Para testar com o pool **real** (sem mock do banco), não use o `jest.mock` do `service.db`: o `tests/setup.js` aponta o `DATABASE_URL` para um endereço que recusa conexão, como em `tests/banco-fora.test.js`.
 
