@@ -70,7 +70,8 @@ saude_em_linhas/
 ├── services/
 │   ├── service.db.js             # Pool de conexão com o PostgreSQL
 │   ├── service.openai.js         # Cliente da IA: chat, embeddings e busca do RAG
-│   └── service.policy.js         # Versão atual da Política de Privacidade
+│   ├── service.policy.js         # Versão atual da Política de Privacidade
+│   └── service.transcricao.js    # Transforma áudio em texto (ainda sem rota nem tela)
 ├── middleware/                   # Erros, limite de requisições e cabeçalhos de segurança
 ├── db/                           # migrate.js (tabelas) e database.js (base do RAG)
 ├── routes/index.js               # Rotas GET (página inicial, /privacidade e /api)
@@ -214,7 +215,19 @@ npm run ingerir -- static/data.md --categoria "Protocolos" --fonte "Equipe Saúd
 
 **Reprocessar é seguro:** cada trecho guarda o nome do arquivo na coluna `origem`. Rodar o comando de novo com o mesmo arquivo apaga os trechos antigos dele e grava os novos, sem duplicar. Por isso, dois arquivos diferentes não podem ter o mesmo nome. Se a OpenAI falhar, nada é apagado.
 
-Áudio (`.mp3`, `.m4a`, `.wav`, `.webm`, `.ogg`) e vídeo (`.mp4`, `.mov`) já são reconhecidos, mas só serão aceitos quando a transcrição (Branch 5) estiver na `develop`.
+Áudio (`.mp3`, `.m4a`, `.wav`, `.webm`, `.ogg`) e vídeo (`.mp4`, `.mov`) já são reconhecidos, mas ainda não são aceitos. O serviço de transcrição está pronto (veja abaixo); falta ligá-lo a este comando.
+
+### Transcrição de áudio
+
+`services/service.transcricao.js` exporta `transcrever(buffer, nomeArquivo, mimeType)`, que devolve o texto do áudio. O áudio não é gravado em disco nem no banco. A função ainda não é usada por nenhuma rota nem pelo `npm run ingerir`. Ela usa a mesma `IA_API_KEY` e `IA_API_URL` do chat, então o provedor precisa oferecer transcrição.
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `TRANSCRICAO_MODEL` | `gpt-4o-mini-transcribe` | Modelo de transcrição |
+| `TRANSCRICAO_IDIOMA` | `pt` | Idioma do áudio |
+| `TRANSCRICAO_TIMEOUT_MS` | `45000` | Prazo da transcrição, em milissegundos. Aumente para arquivos longos |
+
+O limite é de 25 MB por arquivo. Áudio vazio, grande demais ou de formato não aceito gera erro com `status` 400; falha ou demora da IA, com `status` 502.
 
 ### Material da base
 
@@ -263,8 +276,10 @@ O GitHub roda `npm ci` + `npm test` em todo Pull Request para `develop` e `main`
 tests/
 ├── setup.js              # Define variáveis de ambiente falsas antes de cada arquivo
 ├── mocks/
+│   ├── consentimento.js  # Campos de aceite usados nos envios de teste
 │   ├── db.js             # Pool do PostgreSQL falso (pool.query é um jest.fn)
-│   └── ia.js             # SDK da OpenAI falso (chat, embeddings e arquivos)
+│   └── ia.js             # SDK da OpenAI falso (chat, embeddings, arquivos e transcrição)
+├── seguranca/            # Cabeçalhos, limites, erros e rotas removidas
 ├── paginas.test.js       # GET / e GET /api
 ├── relato.test.js        # POST /relato: validação, análise, corte em 2000, IA falhando
 ├── robustez-ia.test.js   # IA com JSON quebrado, urgência inválida, links inseguros
@@ -272,7 +287,9 @@ tests/
 ├── dados-pessoais.test.js # Aviso de e-mail, CPF e telefone no texto da carta
 ├── banco-fora.test.js    # Banco inacessível: o servidor continua respondendo
 ├── ingerir.test.js       # npm run ingerir: divisão em trechos, tipos de arquivo, gravação
-└── limpar-relatos.test.js # npm run limpar-relatos: prazo de 6 meses, --simular, banco fora
+├── limpar-relatos.test.js # npm run limpar-relatos: prazo de 6 meses, --simular, banco fora
+├── transcricao.test.js   # Transcrição: formatos, limite de 25 MB, erro sem vazar detalhes
+└── transcricao-timeout.test.js # Transcrição que não responde: SDK real contra um servidor local
 ```
 
 Novos testes devem ficar em `tests/` com o nome terminando em `.test.js`.
