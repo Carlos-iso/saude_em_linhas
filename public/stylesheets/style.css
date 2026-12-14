@@ -1181,12 +1181,9 @@ h2.resp-label,
 .policy a {
  color: #c4dcf5;
 }
-.pending {
- background: #fff3cd;
- color: #3d2c00;
- padding: 0 6px;
- border-radius: 4px;
- font-weight: 700;
+.error-stack {
+	overflow-x: auto;
+	font-size: 0.8rem;
 }
 
 @media (max-width: 680px) {

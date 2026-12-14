@@ -15,16 +15,17 @@ describe('transcrever(buffer, nomeArquivo, mimeType)', () => {
     await expect(transcrever(audio, 'gravacao.webm', 'audio/webm')).resolves.toBe('Hoje foi um dia difícil.');
   });
 
-  test('envia o áudio como arquivo, com modelo e idioma', async () => {
+  test('envia o áudio como arquivo, com modelo, idioma, signal e maxRetries 0', async () => {
     await transcrever(audio, 'gravacao.webm', 'audio/webm;codecs=opus');
 
-    const params = ia.openai.audio.transcriptions.create.mock.calls[0][0];
+    const [params, opcoes] = ia.openai.audio.transcriptions.create.mock.calls[0];
     expect(params.model).toBe('gpt-4o-mini-transcribe');
     expect(params.language).toBe('pt');
     expect(params.file).toBeInstanceOf(File);
     expect(params.file.name).toBe('gravacao.webm');
     expect(params.file.type).toBe('audio/webm');
     expect(Buffer.from(await params.file.arrayBuffer())).toEqual(audio);
+    expect(opcoes).toEqual({ signal: expect.any(AbortSignal), maxRetries: 0 });
   });
 
   test('corrige a extensão do nome pelo mimeType (gravação do iPhone)', async () => {
@@ -66,10 +67,18 @@ describe('transcrever(buffer, nomeArquivo, mimeType)', () => {
     expect(ia.openai.audio.transcriptions.create).not.toHaveBeenCalled();
   });
 
-  test('falha do provedor vira ErroTranscricao com status 502', async () => {
-    ia.openai.audio.transcriptions.create.mockRejectedValueOnce(new Error('timeout'));
+  test('falha do provedor vira ErroTranscricao 502 só com status/código, sem vazar err.message', async () => {
+    const falha = Object.assign(new Error('DETALHE-SENSIVEL-DO-PROVEDOR'), {
+      status: 503,
+      code: 'ECONNRESET',
+    });
+    ia.openai.audio.transcriptions.create.mockRejectedValueOnce(falha);
+
     const erro = await transcrever(audio, 'a.webm', 'audio/webm').catch(e => e);
     expect(erro).toBeInstanceOf(ErroTranscricao);
     expect(erro.status).toBe(502);
+    expect(erro.message).toContain('status 503');
+    expect(erro.message).toContain('código ECONNRESET');
+    expect(erro.message).not.toContain('DETALHE-SENSIVEL');
   });
 });
