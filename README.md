@@ -47,7 +47,7 @@ O **Saúde em Linhas** é uma aplicação web em que a pessoa escreve, de forma 
 | **EJS** | Template engine para renderizar as páginas no servidor |
 | **HTML, CSS e JavaScript puro** | Interface e interação, sem frameworks |
 | **Google Fonts** | Tipografia — Nunito, Lora, Special Elite e Courier Prime (estilo de carta/máquina de escrever) |
-| **Lucide** | Biblioteca de ícones |
+| **SVG embutido** | Ícones (desenhos do Lucide copiados para o código, sem CDN) |
 
 ### Desenvolvimento
 | Ferramenta | Uso |
@@ -68,14 +68,22 @@ saude_em_linhas/
 │   ├── controller.ai.js          # Integração com a API de IA (prompt + tratamento da resposta)
 │   └── controller.report.js      # Recebe o relato, salva no banco e retorna a análise
 ├── services/
-│   └── service.db.js             # Pool de conexão com o PostgreSQL
-├── routes/index.js               # Rotas GET (página inicial e /api)
-├── scripts/ingerir.js            # npm run ingerir: carrega a base de referência da IA
-├── views/                        # Templates EJS (index e erro)
+│   ├── service.db.js             # Pool de conexão com o PostgreSQL
+│   ├── service.openai.js         # Cliente da IA: chat, embeddings e busca do RAG
+│   └── service.policy.js         # Versão atual da Política de Privacidade
+├── middleware/                   # Erros, limite de requisições e cabeçalhos de segurança
+├── db/                           # migrate.js (tabelas) e database.js (base do RAG)
+├── routes/index.js               # Rotas GET (página inicial, /privacidade e /api)
+├── scripts/
+│   ├── ingerir.js                # npm run ingerir: carrega a base de referência da IA
+│   └── limpar-relatos.js         # npm run limpar-relatos: apaga relatos com mais de 6 meses
+├── static/data.md                # Material de referência da IA
+├── tests/                        # Testes (Jest e Supertest)
+├── views/                        # Templates EJS (index, privacidade e erro)
 ├── public/
 │   ├── javascripts/main.js       # Lógica da interface (envio do relato, exibição da carta)
 │   └── stylesheets/              # Estilos
-└── .env.exemple                  # Modelo das variáveis de ambiente
+└── .env.example                  # Modelo das variáveis de ambiente
 ```
 
 ---
@@ -85,8 +93,9 @@ saude_em_linhas/
 | Método | Rota | Descrição |
 |---|---|---|
 | `GET` | `/` | Página principal |
+| `GET` | `/privacidade` | Política de Privacidade |
 | `GET` | `/api` | Informações básicas da API |
-| `POST` | `/relato` | Envia um relato (`{ "conteudo": "...", "consentimento": true, "consentimento_internacional": true, "versao_politica": "v1" }`) e retorna carta, emoção, urgência e recomendações |
+| `POST` | `/relato` | Envia um relato (`{ "conteudo": "...", "consentimento": true, "consentimento_internacional": true, "versao_politica": "v2" }`) e retorna carta, emoção, urgência e recomendações |
 
 Exemplo de resposta do `POST /relato`:
 
@@ -117,12 +126,13 @@ A carta padrão usa `nivel_urgencia: 2` para a tela mostrar o CVV, já que o rel
 
 ## Banco de dados
 
-A aplicação utiliza duas tabelas no PostgreSQL:
+A aplicação utiliza três tabelas no PostgreSQL:
 
-- **REGISTROS** — `ID_RELATO`, `CONTEUDO`, `ANALISE`, `NIVEL_URGENCIA`, `CRIADO_EM`
+- **REGISTROS** — `ID_RELATO`, `CONTEUDO`, `ANALISE`, `NIVEL_URGENCIA`, `CRIADO_EM`, `VERSAO_POLITICA` (versão da política que a pessoa aceitou; vazia nos relatos antigos)
 - **EMOCAO** — `ID_EMOCAO`, `NOME_EMOCAO`, `CATEGORIA`, `NIVEL_RISCO`
+- **recursos_apoio** — base de referência da IA, criada sozinha na subida do servidor (precisa da extensão `pgvector`)
 
-Exemplo de criação:
+O comando `npm run db:migrate` cria `REGISTROS` e `EMOCAO` e acrescenta as colunas que faltarem. Pode ser rodado mais de uma vez. **Rode antes de publicar uma versão que muda o banco:** sem a coluna `VERSAO_POLITICA`, os relatos não são salvos. O resultado equivale a:
 
 ```sql
 CREATE TABLE REGISTROS (
@@ -130,7 +140,8 @@ CREATE TABLE REGISTROS (
   CONTEUDO       TEXT NOT NULL,
   ANALISE        VARCHAR(100),
   NIVEL_URGENCIA INT,
-  CRIADO_EM      DATE NOT NULL DEFAULT CURRENT_DATE
+  CRIADO_EM      DATE NOT NULL DEFAULT CURRENT_DATE,
+  VERSAO_POLITICA VARCHAR(20)
 );
 CREATE INDEX IDX_REGISTROS_CRIADO_EM ON REGISTROS (CRIADO_EM);
 
@@ -151,12 +162,12 @@ CREATE TABLE EMOCAO (
 1. Clone o repositório e instale as dependências:
 
    ```bash
-   git clone git@github.com:Carlos-iso/saude_em_linhas.git
+   git clone https://github.com/amisterdan7/saude_em_linhas.git
    cd saude_em_linhas
    npm install
    ```
 
-2. Copie `.env.exemple` para `.env` e preencha:
+2. Copie `.env.example` para `.env` e preencha:
 
    ```env
    DATABASE_URL=postgresql://usuario:senha@host:5432/banco
@@ -167,7 +178,7 @@ CREATE TABLE EMOCAO (
    NODE_ENV=development
    ```
 
-3. Crie as tabelas no banco (ver seção **Banco de dados**).
+3. Crie as tabelas no banco: `npm run db:migrate` (ver seção **Banco de dados**).
 
 4. Inicie o servidor:
 
@@ -258,6 +269,7 @@ tests/
 ├── relato.test.js        # POST /relato: validação, análise, corte em 2000, IA falhando
 ├── robustez-ia.test.js   # IA com JSON quebrado, urgência inválida, links inseguros
 ├── ia-timeout.test.js    # IA que não responde: SDK real contra um servidor local
+├── dados-pessoais.test.js # Aviso de e-mail, CPF e telefone no texto da carta
 ├── banco-fora.test.js    # Banco inacessível: o servidor continua respondendo
 ├── ingerir.test.js       # npm run ingerir: divisão em trechos, tipos de arquivo, gravação
 └── limpar-relatos.test.js # npm run limpar-relatos: prazo de 6 meses, --simular, banco fora
@@ -335,10 +347,10 @@ app.post('/transcrever', criarLimitador({ max: 3 }), capturarErros(...));
 
 O middleware `cabecalhosSeguranca()` (`middleware/middleware.seguranca.js`) é registrado antes do `express.static` para aplicar cabeçalhos de proteção tanto nas páginas e rotas da API quanto nos arquivos estáticos:
 
-- **`CSP_MODO`**: controla o modo da Content Security Policy. Por padrão (ausente ou qualquer valor diferente de `enforce`), opera em **`report-only`** (`Content-Security-Policy-Report-Only`), pois o front-end atual ainda possui handlers inline (`onclick`, `oninput`, `onmouseover`, `onmouseout`) que serão removidos na Branch 4. Após essa migração, defina `CSP_MODO=enforce` para ativar o bloqueio (`Content-Security-Policy`).
+- **`CSP_MODO`**: controla o modo da Content Security Policy. Por padrão ela **bloqueia** (`Content-Security-Policy`). Com `CSP_MODO=report-only`, só registra as violações no console do navegador (`Content-Security-Policy-Report-Only`), o que ajuda a investigar algo que parou de carregar.
 - **Diretivas da CSP e seus motivos**:
   - `default-src 'self'`: restringe por padrão qualquer tipo de recurso à própria origem.
-  - `script-src 'self' https://cdnjs.cloudflare.com`: permite apenas o script local (`/javascripts/main.js`) e a biblioteca de ícones Lucide carregada via CDNJS, bloqueando `<script>` inline e `eval`.
+  - `script-src 'self'`: permite apenas os scripts do próprio site (`/javascripts/`), bloqueando CDNs, `<script>` inline e `eval`.
   - `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`: permite os estilos locais (`/stylesheets/*.css`), a folha de estilos do Google Fonts e atributos `style="..."` usados no HTML e na renderização dinâmica do front-end.
   - `font-src 'self' https://fonts.gstatic.com`: permite o carregamento dos arquivos de fonte servidos pelo Google Fonts.
   - `img-src 'self' data:`: permite imagens/ícones locais (`/favicon.svg`) e SVGs/imagens em `data:`, bloqueando rastreadores externos.
@@ -348,7 +360,7 @@ O middleware `cabecalhosSeguranca()` (`middleware/middleware.seguranca.js`) é r
   - `base-uri 'self'`: impede injeção de `<base>` para sequestrar caminhos relativos.
   - `form-action 'self'`: impede envio de formulários para domínios terceiros.
   - `frame-ancestors 'none'`: impede que a aplicação seja embutida em `<iframe>` (proteção contra clickjacking).
-  - `script-src-attr 'none'`: proíbe execução de código em atributos de eventos HTML (`onclick` etc.), preparando o bloqueio definitivo após a Branch 4.
+  - `script-src-attr 'none'`: proíbe execução de código em atributos de eventos HTML (`onclick` etc.). Use `addEventListener`.
   - `upgrade-insecure-requests`: incluída **somente** com `NODE_ENV=production` para forçar upgrade de HTTP para HTTPS sem quebrar `http://localhost` em desenvolvimento/teste.
 - **Demais cabeçalhos**: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, remoção de `X-Powered-By`, `Strict-Transport-Security` apenas em `production` (`max-age=15552000`, 180 dias, sem `includeSubDomains` nem `preload`) e `Permissions-Policy: camera=(), geolocation=(), microphone=(self), payment=()` (bloqueia câmera, geolocalização e pagamentos, mantendo `microphone=(self)` liberado para a Branch 5).
 
