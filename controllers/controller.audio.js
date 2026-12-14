@@ -1,5 +1,5 @@
 // controllers/controller.audio.js
-// POST /transcrever: recebe um áudio gravado no navegador e devolve { texto }.
+// POST /transcrever: recebe um áudio gravado no navegador e devolve { texto, cortado }.
 // O áudio fica só em memória (multer memoryStorage) e é descartado ao fim da requisição:
 // nada vai para o disco nem para o banco. O texto volta para a caixa do relato,
 // a pessoa revisa e envia pelo fluxo normal do POST /relato.
@@ -10,13 +10,13 @@ const multer = require('multer');
 const { transcrever } = require('../services/service.transcricao');
 const { VERSAO_POLITICA } = require('../services/service.policy');
 
-const TAMANHO_MAXIMO = 10 * 1024 * 1024; // 10 MB
-const MAX_CARACTERES = 2000;             // mesmo limite do relato
+const TAMANHO_MAXIMO = 4 * 1024 * 1024; // 4 MB (Vercel limita o corpo em 4,5 MB)
+const MAX_CARACTERES = 2000;            // mesmo limite do relato
 const TIPOS_ACEITOS = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/ogg'];
 
 const MENSAGENS = {
   semArquivo: 'Envie um arquivo de áudio.',
-  grande: 'O áudio é muito grande (máximo de 10 MB). Grave um trecho menor.',
+  grande: 'O áudio é muito grande (máximo de 4 MB). Grave um trecho menor.',
   tipo: 'Formato de áudio não aceito. Use webm, mp4, mp3, wav ou ogg.',
   invalido: 'Requisição inválida.',
   consentimento: 'É preciso aceitar os termos de consentimento antes de enviar.',
@@ -92,7 +92,8 @@ async function transcreverAudio(req, res) {
 
   if (!texto) return res.status(422).json({ erro: MENSAGENS.vazio });
 
-  return res.json({ texto: texto.slice(0, MAX_CARACTERES) });
+  const cortado = texto.length > MAX_CARACTERES;
+  return res.json({ texto: texto.slice(0, MAX_CARACTERES), cortado });
 }
 
 module.exports = {

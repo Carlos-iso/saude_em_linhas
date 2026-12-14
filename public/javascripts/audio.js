@@ -5,6 +5,8 @@
 
 (() => {
 	const MAX_MS = 3 * 60 * 1000; // para sozinho em 3 minutos
+	const MAX_BYTES = 4 * 1024 * 1024; // 4 MB (Vercel limita o corpo em 4,5 MB)
+	const AUDIO_BITS_PER_SECOND = 32000; // ~0,7 MB para 3 minutos
 	const MAX_CHARS = 2000; // mesmo limite da carta
 	const TIMEOUT_MS = 60000;
 	// Ordem de preferência: Chrome/Android gravam webm, Safari/iPhone gravam mp4
@@ -41,6 +43,9 @@
 	let inicio = 0;
 	let relogio = null;
 	let enviando = false;
+	let pedindoPermissao = false;
+	let geracao = 0;
+	let controleTranscricao = null;
 
 	// ── Suporte ──
 	function escolherFormato() {
@@ -117,13 +122,52 @@
 		partes = [];
 	}
 
+	const marcado = (id) => $(id)?.checked === true;
+	const consentimentoAceito = () => marcado("consentData") && marcado("consentTransfer") && marcado("consentPolicy");
+
+	// Para tudo (gravação, microfone, player e envio pendente) e volta para o estado parado
+	function cancelarTudo() {
+		geracao += 1;
+		clearInterval(relogio);
+		relogio = null;
+		if (controleTranscricao) {
+			controleTranscricao.abort();
+			controleTranscricao = null;
+		}
+		if (recorder) {
+			recorder.cancelada = true;
+			if (recorder.state !== "inactive") {
+				try {
+					recorder.stop();
+				} catch {}
+			}
+			recorder = null;
+		}
+		soltarMicrofone();
+		descartar();
+		enviando = false;
+		ui.send.removeAttribute("aria-disabled");
+		ui.sendLabel.textContent = "TRANSCREVER";
+		ui.timer.textContent = `00:00 / ${mmss(MAX_MS)}`;
+		mostrarEstado("parado");
+		mostrarMensagem("");
+	}
+
 	// ── Gravar ──
 	async function gravar() {
+		if (pedindoPermissao || recorder || enviando || slot.inert || input.readOnly) return;
+		pedindoPermissao = true;
+		ui.start.setAttribute("aria-disabled", "true");
+		ui.redo.setAttribute("aria-disabled", "true");
 		descartar();
 		mostrarMensagem("");
+
+		const pedido = geracao;
+		let novoStream;
 		try {
-			stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+			novoStream = await navigator.mediaDevices.getUserMedia({ audio: true });
 		} catch (err) {
+			if (pedido !== geracao) return;
 			if (err.name === "NotAllowedError" || err.name === "SecurityError")
 				return desativar(
 					"O microfone não foi liberado, então a gravação ficou desligada. Você pode escrever sua carta normalmente. Para gravar, libere o microfone nas configurações do navegador e recarregue a página.",
@@ -131,10 +175,24 @@
 			if (err.name === "NotFoundError" || err.name === "OverconstrainedError")
 				return desativar("Nenhum microfone foi encontrado neste aparelho. Você pode escrever sua carta normalmente.");
 			return mostrarMensagem("Não foi possível usar o microfone agora. Tente de novo ou escreva sua carta.", true);
+		} finally {
+			pedindoPermissao = false;
+			ui.start.removeAttribute("aria-disabled");
+			ui.redo.removeAttribute("aria-disabled");
 		}
 
+		// Se o consentimento foi revogado ou a carta foi reiniciada enquanto o navegador pedia permissão
+		if (pedido !== geracao || slot.inert || input.readOnly || !consentimentoAceito()) {
+			novoStream.getTracks().forEach((t) => t.stop());
+			return;
+		}
+		stream = novoStream;
+
+		const opcoes = formato
+			? { mimeType: formato, audioBitsPerSecond: AUDIO_BITS_PER_SECOND }
+			: { audioBitsPerSecond: AUDIO_BITS_PER_SECOND };
 		try {
-			recorder = new MediaRecorder(stream, formato ? { mimeType: formato } : undefined);
+			recorder = new MediaRecorder(stream, opcoes);
 		} catch {
 			soltarMicrofone();
 			return desativar("Seu navegador não consegue gravar áudio aqui. Você pode escrever sua carta normalmente.");
@@ -165,8 +223,13 @@
 	}
 
 	function aoTerminar() {
-		const tipo = recorder.mimeType || formato || "audio/webm";
-		const limite = recorder.limite;
+		const rec = recorder;
+		if (!rec || rec.cancelada) {
+			soltarMicrofone();
+			return;
+		}
+		const tipo = rec.mimeType || formato || "audio/webm";
+		const limite = rec.limite;
 		const duracao = mmss(Math.min(Date.now() - inicio, MAX_MS));
 		recorder = null;
 		soltarMicrofone();
@@ -202,8 +265,6 @@
 	}
 
 	// ── Transcrever ──
-	const marcado = (id) => $(id)?.checked === true;
-
 	function mensagemDeErro(status, data) {
 		if (status === 422) return data?.erro || "Não consegui entender o áudio. Tente gravar de novo.";
 		if (status === 400 || status === 413 || status === 415) return data?.erro || "O áudio foi recusado.";
@@ -213,6 +274,7 @@
 	}
 
 	function colocarNaCaixa(texto) {
+		if (input.readOnly) return false;
 		const atual = input.value.trim();
 		const junto = atual ? `${atual} ${texto}` : texto;
 		input.value = junto.slice(0, MAX_CHARS);
@@ -224,9 +286,15 @@
 	}
 
 	async function transcrever() {
-		if (!gravacao || enviando) return;
-		if (!marcado("consentData") || !marcado("consentTransfer") || !marcado("consentPolicy"))
+		if (!gravacao || enviando || slot.inert || input.readOnly) return;
+		if (!consentimentoAceito())
 			return mostrarMensagem("Para transcrever, marque antes as três caixas de consentimento.", true);
+		if (gravacao.size > MAX_BYTES) {
+			const erroTamanho = "O áudio ficou maior que 4 MB. Grave um trecho menor ou escreva sua carta.";
+			mostrarMensagem(erroTamanho, true);
+			anunciar(erroTamanho);
+			return;
+		}
 
 		pararPlayer();
 		enviando = true;
@@ -243,17 +311,29 @@
 		const tipo = gravacao.type.split(";")[0];
 		dados.append("audio", gravacao, `gravacao.${EXTENSOES[tipo] || "webm"}`);
 
+		const pedido = geracao;
 		const controle = new AbortController();
+		controleTranscricao = controle;
 		const timer = setTimeout(() => controle.abort(), TIMEOUT_MS);
 		try {
 			const resp = await fetch("/transcrever", { method: "POST", body: dados, signal: controle.signal });
+			if (pedido !== geracao) return;
 			const data = await resp.json().catch(() => null);
+			if (pedido !== geracao) return;
 			if (!resp.ok) throw new Error(mensagemDeErro(resp.status, data));
 
 			const texto = typeof data?.texto === "string" ? data.texto.trim() : "";
 			if (!texto) throw new Error("Não consegui entender o áudio. Tente gravar de novo.");
 
-			const cortado = colocarNaCaixa(texto);
+			if (input.readOnly) {
+				const aviso = "Sua carta está sendo enviada no momento, então a transcrição não foi colocada na caixa.";
+				mostrarMensagem(aviso, true);
+				anunciar(aviso);
+				return;
+			}
+
+			const cortadoFront = colocarNaCaixa(texto);
+			const cortado = Boolean(data?.cortado) || cortadoFront;
 			descartar();
 			mostrarEstado("parado");
 			const aviso = `Pronto! O texto da gravação está na caixa da carta. Revise antes de enviar.${
@@ -262,6 +342,7 @@
 			mostrarMensagem(aviso);
 			anunciar(aviso);
 		} catch (err) {
+			if (pedido !== geracao) return;
 			const texto =
 				err.name === "AbortError"
 					? "A transcrição demorou demais. Tente de novo ou escreva sua carta."
@@ -272,9 +353,12 @@
 			anunciar(texto);
 		} finally {
 			clearTimeout(timer);
-			enviando = false;
-			ui.send.removeAttribute("aria-disabled");
-			ui.sendLabel.textContent = "TRANSCREVER";
+			if (controleTranscricao === controle) controleTranscricao = null;
+			if (pedido === geracao) {
+				enviando = false;
+				ui.send.removeAttribute("aria-disabled");
+				ui.sendLabel.textContent = "TRANSCREVER";
+			}
 		}
 	}
 
@@ -293,10 +377,7 @@
 	ui.play.addEventListener("click", ouvir);
 	ui.redo.addEventListener("click", gravar);
 	ui.send.addEventListener("click", transcrever);
+	slot.addEventListener("saude:audio-cancelar", cancelarTudo);
 	// não deixa o microfone ligado se a pessoa sair da página gravando
-	window.addEventListener("pagehide", () => {
-		parar(false);
-		soltarMicrofone();
-		descartar();
-	});
+	window.addEventListener("pagehide", cancelarTudo);
 })();

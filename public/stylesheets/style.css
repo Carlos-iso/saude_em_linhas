@@ -998,8 +998,11 @@ h2.resp-label,
 .letter-actions {
  display: flex;
  align-items: center;
+ justify-content: flex-end;
+ flex-wrap: wrap;
  gap: 10px;
  margin-left: auto;
+ max-width: 100%;
 }
 
 /* ── Consentimento e erros ── */
@@ -1266,6 +1269,8 @@ h2.resp-label,
 .mic-slot {
  display: flex;
  align-items: center;
+ max-width: 100%;
+ flex-shrink: 1;
 }
 .mic-slot.hidden {
  display: none;
@@ -1366,7 +1371,8 @@ h2.resp-label,
 .mic-chip-main:hover {
  background: #3f6fa3;
 }
-.mic-chip[aria-disabled="true"] {
+.mic-chip[aria-disabled="true"],
+.mic-btn[aria-disabled="true"] {
  cursor: wait;
  opacity: 0.7;
 }
