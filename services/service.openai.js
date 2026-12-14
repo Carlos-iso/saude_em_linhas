@@ -149,6 +149,8 @@ async function buscarContextoSimilar(mensagemUsuario, limite = 3) {
 }
 
 module.exports = {
+  baseURL,
+  comPrazo,
   conversarEmJson,
   gerarEmbeddings,
   sincronizarVetoresBanco,
