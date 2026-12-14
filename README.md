@@ -199,7 +199,7 @@ A IA consulta a tabela `recursos_apoio` antes de responder a um relato (RAG). O 
 # Ver quantos trechos seriam gravados, sem chamar a OpenAI nem o banco
 npm run ingerir -- static/data.md --simular
 
-# Gravar de verdade
+# Gravar de verdade (texto, áudio ou vídeo)
 npm run ingerir -- static/data.md --categoria "Protocolos" --fonte "Equipe Saúde em Linhas" --licenca "Própria"
 ```
 
@@ -214,7 +214,13 @@ npm run ingerir -- static/data.md --categoria "Protocolos" --fonte "Equipe Saúd
 
 **Reprocessar é seguro:** cada trecho guarda o nome do arquivo na coluna `origem`. Rodar o comando de novo com o mesmo arquivo apaga os trechos antigos dele e grava os novos, sem duplicar. Por isso, dois arquivos diferentes não podem ter o mesmo nome. Se a OpenAI falhar, nada é apagado.
 
-Áudio (`.mp3`, `.m4a`, `.wav`, `.webm`, `.ogg`) e vídeo (`.mp4`, `.mov`) já são reconhecidos, mas só serão aceitos quando a transcrição (Branch 5) estiver na `develop`.
+**Áudio e vídeo:** aceita `.mp3`, `.m4a`, `.wav`, `.webm`, `.ogg`, `.mp4` e `.mov`. O `ffmpeg-static` extrai o som e o divide em partes de 5 minutos, que são transcritas pela OpenAI (`services/service.transcricao.js`). O texto é cortado por tamanho, como um arquivo sem títulos.
+
+- As partes ficam bem abaixo do limite de 25 MB da OpenAI. Os 5 minutos existem porque o modelo devolve no máximo 2.000 tokens por chamada: um áudio maior voltaria com o texto cortado.
+- O corte é por tempo, então uma palavra pode se perder na emenda entre duas partes.
+- Com `--simular`, o comando confere o arquivo e conta as partes, sem transcrever. O número de trechos só é conhecido depois da transcrição.
+- Os arquivos temporários são apagados no fim, mesmo com erro.
+- O `ffmpeg-static` é dependência de desenvolvimento. Se aparecer "ffmpeg não encontrado", rode `npm rebuild ffmpeg-static`.
 
 ### Material da base
 

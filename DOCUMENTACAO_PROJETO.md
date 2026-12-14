@@ -235,7 +235,7 @@ Os recursos são semeados somente quando a tabela não contém registros.
 ### Scripts de banco
 
 - `npm run db:migrate`: executa `db/migrate.js` e cria `REGISTROS` e `EMOCAO`, acrescentando as colunas que faltarem.
-- `npm run ingerir`: carrega arquivos de texto em `recursos_apoio`.
+- `npm run ingerir`: carrega arquivos de texto, áudio ou vídeo em `recursos_apoio`. Áudio e vídeo passam pelo `ffmpeg-static` e pela transcrição.
 - `npm run limpar-relatos`: apaga os relatos com mais de 6 meses.
 - `initAndSeed()` roda uma vez, na subida do servidor (`bin/www.js`), para criar a extensão `vector`, criar `recursos_apoio` e inserir o catálogo inicial.
 
