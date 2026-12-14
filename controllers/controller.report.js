@@ -17,11 +17,11 @@ async function enviarRelato(req, res) {
 
   const textoLimpo = conteudo.trim().slice(0, 2000);
 
-  // Salva e analisa em paralelo
+  // Salva e analisa em paralelo. A versão aceita fica junto do relato, como prova do consentimento.
   const [dbResult, iaResult] = await Promise.allSettled([
     pool.query(
-      `INSERT INTO REGISTROS (CONTEUDO) VALUES ($1) RETURNING id_relato`,
-      [textoLimpo]
+      `INSERT INTO REGISTROS (CONTEUDO, VERSAO_POLITICA) VALUES ($1, $2) RETURNING id_relato`,
+      [textoLimpo, versao_politica]
     ),
     analisarRelato(textoLimpo),
   ]);

@@ -59,7 +59,7 @@ describe('POST /relato — análise', () => {
     expect(ia.chat).toHaveBeenCalledTimes(1);
     const insert = chamadasInsertRelato();
     expect(insert).toHaveLength(1);
-    expect(insert[0][1]).toEqual([TEXTO_VALIDO]);
+    expect(insert[0][1]).toEqual([TEXTO_VALIDO, CONSENTIMENTO.versao_politica]);
   });
 
   test('nivel_urgencia fora de 1–3 vira 1 e campos ausentes recebem padrão', async () => {
