@@ -82,9 +82,21 @@ saude_em_linhas/
 ├── views/                        # Templates EJS (index, privacidade e erro)
 ├── public/
 │   ├── javascripts/main.js       # Lógica da interface (envio do relato, exibição da carta)
+│   ├── javascripts/tema.js       # Modo claro/escuro (carregado no <head>, antes do CSS)
 │   └── stylesheets/              # Estilos
 └── .env.example                  # Modelo das variáveis de ambiente
 ```
+
+---
+
+## Modo claro e escuro
+
+O botão com ícone de sol ou lua, na página inicial e na Política de Privacidade, alterna o tema.
+
+- **Primeira visita:** segue o sistema (`prefers-color-scheme`). Sem JavaScript, fica no escuro e o botão não aparece.
+- **Escolha salva:** o clique grava `"claro"` ou `"escuro"` no `localStorage`, na chave `tema`. Ela vale mais que o sistema, fica só no navegador e não é apagada por "Revogar consentimento".
+- **Como funciona:** `public/javascripts/tema.js` põe `data-tema` no `<html>`. Ele precisa ficar no `<head>`, **antes do CSS e sem `defer` nem `async`**, para a página não piscar no tema errado.
+- **Cores novas:** use as variáveis do `style.css`. O `:root` é o tema escuro e o `:root[data-tema="claro"]` troca os valores. Evite cor fixa fora desses blocos, a não ser em partes iguais nos dois temas, como a caixa de erro.
 
 ---
 
@@ -266,6 +278,7 @@ tests/
 │   ├── db.js             # Pool do PostgreSQL falso (pool.query é um jest.fn)
 │   └── ia.js             # SDK da OpenAI falso (chat, embeddings e arquivos)
 ├── paginas.test.js       # GET / e GET /api
+├── tema.test.js          # Modo claro/escuro: as três páginas e a lógica do tema.js
 ├── relato.test.js        # POST /relato: validação, análise, corte em 2000, IA falhando
 ├── robustez-ia.test.js   # IA com JSON quebrado, urgência inválida, links inseguros
 ├── ia-timeout.test.js    # IA que não responde: SDK real contra um servidor local
