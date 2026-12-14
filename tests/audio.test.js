@@ -38,11 +38,11 @@ afterEach(() => {
 });
 
 describe('POST /transcrever — sucesso', () => {
-  test('áudio válido de exemplo (voz sintética) → 200 com o texto', async () => {
+  test('áudio válido de exemplo (voz sintética) → 200 com { texto, cortado: false }', async () => {
     const res = await enviar(EXEMPLO);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ texto: TRANSCRICAO });
+    expect(res.body).toEqual({ texto: TRANSCRICAO, cortado: false });
 
     // o provedor recebeu exatamente o áudio enviado
     const { file } = transcricoes().mock.calls[0][0];
@@ -63,12 +63,13 @@ describe('POST /transcrever — sucesso', () => {
     expect(res.status).toBe(200);
   });
 
-  test('corta o texto em 2000 caracteres, igual ao relato', async () => {
+  test('corta o texto em 2000 caracteres e devolve cortado: true', async () => {
     transcricoes().mockResolvedValueOnce({ text: 'a'.repeat(2500) });
     const res = await enviar(EXEMPLO);
 
     expect(res.status).toBe(200);
     expect(res.body.texto).toHaveLength(2000);
+    expect(res.body.cortado).toBe(true);
   });
 
   test('não salva nada no banco', async () => {
@@ -80,7 +81,8 @@ describe('POST /transcrever — sucesso', () => {
 });
 
 describe('POST /transcrever — erros', () => {
-  test('arquivo acima de 10 MB → 413', async () => {
+  test('arquivo acima de 4 MB → 413', async () => {
+    expect(TAMANHO_MAXIMO).toBe(4 * 1024 * 1024);
     const grande = Buffer.alloc(TAMANHO_MAXIMO + 1);
     const res = await enviar(grande);
 
