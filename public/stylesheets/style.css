@@ -1495,3 +1495,14 @@ h2.resp-label,
  color: #b3261e;
  font-weight: 600;
 }
+
+/* Bloco de consentimento fora do cartão da carta, depois de "Como analisamos sua carta" */
+.consent-section {
+ margin: 24px 0;
+ background: #fff;
+ scroll-margin-top: 72px;
+}
+.send-hint a {
+ color: inherit;
+ font-weight: 700;
+}
