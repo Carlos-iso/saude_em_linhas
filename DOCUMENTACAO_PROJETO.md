@@ -35,7 +35,7 @@ O **Saúde em Linhas** é uma aplicação web de acolhimento emocional voltada a
 - **API de IA compatível com OpenAI:**
   - por padrão, o controller usa `https://api.openai.com/v1/chat/completions`;
   - o serviço OpenAI usa o SDK para o chat, os embeddings e o upload de arquivo;
-  - o serviço de transcrição usa o SDK com a mesma chave e o mesmo endereço, mas ainda não está ligado a nenhuma rota;
+  - o serviço de transcrição usa o SDK com a mesma chave e o mesmo endereço; é usado pela rota `POST /transcrever` (gravação por voz) e pelo `npm run ingerir` (áudio e vídeo);
   - os modelos podem ser configurados pelas variáveis de ambiente correspondentes.
 
 ## 2. Estrutura de Pastas e Arquitetura
@@ -49,13 +49,14 @@ saude_em_linhas/
 │   └── index.js           # Rotas GET /, /privacidade e /api
 ├── controllers/
 │   ├── controller.ai.js   # Fluxo de análise de relatos com IA/RAG
+│   ├── controller.audio.js # POST /transcrever: áudio em memória → texto para a caixa da carta
 │   └── controller.report.js # Validação do relato e persistência relacionada
 ├── middleware/            # Erros, limite de requisições e cabeçalhos de segurança
 ├── services/
 │   ├── service.db.js      # Pool PostgreSQL principal
 │   ├── service.policy.js  # Versão atual da Política de Privacidade
 │   ├── service.openai.js  # Chat, embeddings, upload/chunks e busca vetorial/RAG
-│   └── service.transcricao.js # Transforma áudio em texto (ainda sem rota nem tela)
+│   └── service.transcricao.js # Transforma áudio em texto (usado por /transcrever e pelo ingerir)
 ├── db/
 │   ├── database.js        # Criação da extensão/tabela de recursos e seed inicial
 │   └── migrate.js         # Migração das tabelas REGISTROS e EMOCAO

@@ -162,8 +162,9 @@ function updateSendState() {
 	const ok = allAccepted();
 	if (!sending) sendBtn.disabled = !ok;
 	$("sendHint").classList.toggle("hidden", ok);
-	// o botão do microfone (card do Pablo) segue a mesma regra
-	$("micSlot").inert = !ok;
+	// o botão do microfone (card do Pablo) segue a mesma regra e bloqueia durante o envio
+	$("micSlot").inert = !ok || sending;
+	if (!ok) $("micSlot").dispatchEvent(new CustomEvent("saude:audio-cancelar"));
 }
 
 // ── Dados que identificam alguém ──
@@ -227,6 +228,8 @@ function setSending(value) {
 	sendBtn.setAttribute("aria-disabled", String(value));
 	input.readOnly = value;
 	$("sendLabel").textContent = value ? "ANALISANDO…" : "ENVIAR CARTA";
+	if (value) $("micSlot").dispatchEvent(new CustomEvent("saude:audio-cancelar"));
+	updateSendState();
 }
 
 class UserError extends Error {
@@ -491,6 +494,7 @@ function handleReset() {
 	currentLetter = "";
 	input.value = "";
 	warnedText = null;
+	$("micSlot").dispatchEvent(new CustomEvent("saude:audio-cancelar"));
 	loadConsent();
 	updateCounter();
 	clearFormError();
