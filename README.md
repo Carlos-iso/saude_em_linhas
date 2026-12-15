@@ -83,9 +83,21 @@ saude_em_linhas/
 ├── views/                        # Templates EJS (index, privacidade e erro)
 ├── public/
 │   ├── javascripts/main.js       # Lógica da interface (envio do relato, exibição da carta)
+│   ├── javascripts/tema.js       # Modo claro/escuro (carregado no <head>, antes do CSS)
 │   └── stylesheets/              # Estilos
 └── .env.example                  # Modelo das variáveis de ambiente
 ```
+
+---
+
+## Modo claro e escuro
+
+O botão com ícone de sol ou lua, na página inicial e na Política de Privacidade, alterna o tema.
+
+- **Primeira visita:** segue o sistema (`prefers-color-scheme`). Sem JavaScript, fica no escuro e o botão não aparece.
+- **Escolha salva:** o clique grava `"claro"` ou `"escuro"` no `localStorage`, na chave `tema`. Ela vale mais que o sistema, fica só no navegador e não é apagada por "Revogar consentimento".
+- **Como funciona:** `public/javascripts/tema.js` põe `data-tema` no `<html>`. Ele precisa ficar no `<head>`, **antes do CSS e sem `defer` nem `async`**, para a página não piscar no tema errado.
+- **Cores novas:** use as variáveis do `style.css`. O `:root` é o tema escuro e o `:root[data-tema="claro"]` troca os valores. Evite cor fixa fora desses blocos, a não ser em partes iguais nos dois temas, como a caixa de erro.
 
 ---
 
@@ -200,7 +212,7 @@ A IA consulta a tabela `recursos_apoio` antes de responder a um relato (RAG). O 
 # Ver quantos trechos seriam gravados, sem chamar a OpenAI nem o banco
 npm run ingerir -- static/data.md --simular
 
-# Gravar de verdade
+# Gravar de verdade (texto, áudio ou vídeo)
 npm run ingerir -- static/data.md --categoria "Protocolos" --fonte "Equipe Saúde em Linhas" --licenca "Própria"
 ```
 
@@ -228,6 +240,13 @@ npm run ingerir -- static/data.md --categoria "Protocolos" --fonte "Equipe Saúd
 | `TRANSCRICAO_TIMEOUT_MS` | `45000` | Prazo da transcrição, em milissegundos. Aumente para arquivos longos |
 
 O limite é de 25 MB por arquivo. Áudio vazio, grande demais ou de formato não aceito gera erro com `status` 400; falha ou demora da IA, com `status` 502.
+**Áudio e vídeo:** aceita `.mp3`, `.m4a`, `.wav`, `.webm`, `.ogg`, `.mp4` e `.mov`. O `ffmpeg-static` extrai o som e o divide em partes de 5 minutos, que são transcritas pela OpenAI (`services/service.transcricao.js`). O texto é cortado por tamanho, como um arquivo sem títulos.
+
+- As partes ficam bem abaixo do limite de 25 MB da OpenAI. Os 5 minutos existem porque o modelo devolve no máximo 2.000 tokens por chamada: um áudio maior voltaria com o texto cortado.
+- O corte é por tempo, então uma palavra pode se perder na emenda entre duas partes.
+- Com `--simular`, o comando confere o arquivo e conta as partes, sem transcrever. O número de trechos só é conhecido depois da transcrição.
+- Os arquivos temporários são apagados no fim, mesmo com erro.
+- O `ffmpeg-static` é dependência de desenvolvimento. Se aparecer "ffmpeg não encontrado", rode `npm rebuild ffmpeg-static`.
 
 ### Material da base
 
@@ -281,6 +300,7 @@ tests/
 │   └── ia.js             # SDK da OpenAI falso (chat, embeddings, arquivos e transcrição)
 ├── seguranca/            # Cabeçalhos, limites, erros e rotas removidas
 ├── paginas.test.js       # GET / e GET /api
+├── tema.test.js          # Modo claro/escuro: as três páginas e a lógica do tema.js
 ├── relato.test.js        # POST /relato: validação, análise, corte em 2000, IA falhando
 ├── robustez-ia.test.js   # IA com JSON quebrado, urgência inválida, links inseguros
 ├── ia-timeout.test.js    # IA que não responde: SDK real contra um servidor local
