@@ -240,4 +240,11 @@ describe('Página — botão de gravação', () => {
     const res = await request(app).get('/');
     expect(res.headers['permissions-policy']).toMatch(/microphone=\(self\)/);
   });
+
+  test('GET /privacidade descreve a gravação por voz no presente', async () => {
+    const res = await request(app).get('/privacidade');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('Se você usar a gravação por voz, o áudio serve só');
+    expect(res.text).not.toContain('Quando a gravação por voz estiver disponível');
+  });
 });

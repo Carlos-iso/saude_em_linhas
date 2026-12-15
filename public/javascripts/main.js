@@ -228,6 +228,7 @@ function setSending(value) {
 	sendBtn.setAttribute("aria-disabled", String(value));
 	input.readOnly = value;
 	$("sendLabel").textContent = value ? "ANALISANDO…" : "ENVIAR CARTA";
+	if (value) $("micSlot").dispatchEvent(new CustomEvent("saude:audio-cancelar"));
 	updateSendState();
 }
 

@@ -398,3 +398,48 @@ test('enquanto a carta está sendo enviada, transcrição atrasada não altera a
   });
   await flush();
 });
+
+test('enviar a carta durante a gravação para a gravação, solta o microfone e descarta o áudio', async () => {
+  const env = criarAmbiente();
+  envs.push(env);
+  env.aceitarConsentimentos();
+
+  let resolverRelato;
+  env.fetchMock.mockImplementation((url) => {
+    if (url === '/relato') return new Promise(r => { resolverRelato = r; });
+    throw new Error(`URL inesperada: ${url}`);
+  });
+
+  env.elements.get('letterInput').value = 'Texto pronto para envio com mais de 10 caracteres.';
+  env.elements.get('micStart').click();
+  await flush();
+
+  const rec = env.recorders[0];
+  const track = env.streams[0].getTracks()[0];
+  expect(rec.state).toBe('recording');
+  expect(track.stop).not.toHaveBeenCalled();
+
+  env.elements.get('sendBtn').click();
+
+  expect(rec.state).toBe('inactive');
+  expect(track.stop).toHaveBeenCalled();
+  expect(env.elements.get('micRecording').classList.contains('hidden')).toBe(true);
+  expect(env.elements.get('micReview').classList.contains('hidden')).toBe(true);
+  expect(env.elements.get('micStart').classList.contains('hidden')).toBe(false);
+
+  resolverRelato({
+    ok: true,
+    json: async () => ({
+      conselho: 'Olá, estamos com você.',
+      nivel_urgencia: 1,
+      emocao: { nome_emocao: 'cansaço', categoria: 'burnout', nivel_risco: 'medio' },
+      musicas: [],
+      livros: [],
+      links: [],
+    }),
+  });
+  await flush();
+
+  expect(rec.state).toBe('inactive');
+  expect(env.elements.get('micSlot').inert).toBe(false);
+});
