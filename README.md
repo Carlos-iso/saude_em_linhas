@@ -264,6 +264,18 @@ npm run ingerir -- static/data.md --categoria "Protocolos" --fonte "Equipe Saúd
 - Os arquivos temporários são apagados no fim, mesmo com erro.
 - O `ffmpeg-static` é dependência de desenvolvimento. Se aparecer "ffmpeg não encontrado", rode `npm rebuild ffmpeg-static`.
 
+### Transcrição de áudio
+
+`services/service.transcricao.js` exporta `transcrever(buffer, nomeArquivo, mimeType)`, que devolve o texto do áudio. O áudio não é gravado em disco nem no banco. A função é usada pelo `npm run ingerir` (áudio e vídeo da base de referência) e pela rota `POST /transcrever` (gravação por voz na página inicial). Ela usa a mesma `IA_API_KEY` e `IA_API_URL` do chat, então o provedor precisa oferecer transcrição.
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `TRANSCRICAO_MODEL` | `gpt-4o-mini-transcribe` | Modelo de transcrição |
+| `TRANSCRICAO_IDIOMA` | `pt` | Idioma do áudio |
+| `TRANSCRICAO_TIMEOUT_MS` | `45000` | Prazo da transcrição, em milissegundos. Aumente para arquivos longos |
+
+O limite é de 25 MB por arquivo. Áudio vazio, grande demais ou de formato não aceito gera erro com `status` 400; falha ou demora da IA, com `status` 502.
+
 ### Material da base
 
 Só entra material próprio, de domínio público ou com licença aberta. Registre aqui cada arquivo carregado:
@@ -311,8 +323,10 @@ O GitHub roda `npm ci` + `npm test` em todo Pull Request para `develop` e `main`
 tests/
 ├── setup.js              # Define variáveis de ambiente falsas antes de cada arquivo
 ├── mocks/
+│   ├── consentimento.js  # Campos de aceite usados nos envios de teste
 │   ├── db.js             # Pool do PostgreSQL falso (pool.query é um jest.fn)
-│   └── ia.js             # SDK da OpenAI falso (chat, embeddings e arquivos)
+│   └── ia.js             # SDK da OpenAI falso (chat, embeddings, arquivos e transcrição)
+├── seguranca/            # Cabeçalhos, limites, erros e rotas removidas
 ├── paginas.test.js       # GET / e GET /api
 ├── tema.test.js          # Modo claro/escuro: as três páginas e a lógica do tema.js
 ├── relato.test.js        # POST /relato: validação, análise, corte em 2000, IA falhando

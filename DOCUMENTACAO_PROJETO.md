@@ -35,6 +35,7 @@ O **Saúde em Linhas** é uma aplicação web de acolhimento emocional voltada a
 - **API de IA compatível com OpenAI:**
   - por padrão, o controller usa `https://api.openai.com/v1/chat/completions`;
   - o serviço OpenAI usa o SDK para o chat, os embeddings e o upload de arquivo;
+  - o serviço de transcrição usa o SDK com a mesma chave e o mesmo endereço; é usado pela rota `POST /transcrever` (gravação por voz) e pelo `npm run ingerir` (áudio e vídeo);
   - os modelos podem ser configurados pelas variáveis de ambiente correspondentes.
 
 ## 2. Estrutura de Pastas e Arquitetura
@@ -48,12 +49,14 @@ saude_em_linhas/
 │   └── index.js           # Rotas GET /, /privacidade e /api
 ├── controllers/
 │   ├── controller.ai.js   # Fluxo de análise de relatos com IA/RAG
+│   ├── controller.audio.js # POST /transcrever: áudio em memória → texto para a caixa da carta
 │   └── controller.report.js # Validação do relato e persistência relacionada
 ├── middleware/            # Erros, limite de requisições e cabeçalhos de segurança
 ├── services/
 │   ├── service.db.js      # Pool PostgreSQL principal
 │   ├── service.policy.js  # Versão atual da Política de Privacidade
-│   └── service.openai.js  # Embeddings, upload/chunks e busca vetorial/RAG
+│   ├── service.openai.js  # Chat, embeddings, upload/chunks e busca vetorial/RAG
+│   └── service.transcricao.js # Transforma áudio em texto (usado por /transcrever e pelo ingerir)
 ├── db/
 │   ├── database.js        # Criação da extensão/tabela de recursos e seed inicial
 │   └── migrate.js         # Migração das tabelas REGISTROS e EMOCAO
@@ -261,13 +264,17 @@ Os recursos são semeados somente quando a tabela não contém registros.
 | `IA_MAX_TOKENS` | Opcional | Limite máximo de tokens usado no Chat Completions |
 | `IA_TIMEOUT_MS` | Opcional | Prazo de cada chamada do chat, em milissegundos; padrão `30000` |
 | `OPENAI_EMBEDDING_MODEL` | Opcional | Modelo usado para gerar embeddings |
+| `TRANSCRICAO_MODEL` | Opcional | Modelo de transcrição; padrão `gpt-4o-mini-transcribe` |
+| `TRANSCRICAO_IDIOMA` | Opcional | Idioma do áudio; padrão `pt` |
+| `TRANSCRICAO_TIMEOUT_MS` | Opcional | Prazo da transcrição, em milissegundos; padrão `45000` |
 | `PORT` | Opcional | Porta HTTP; padrão `3000` |
 | `NODE_ENV` | Opcional | `production` liga o HSTS; `development` mostra o stack trace na página de erro |
 | `CSP_MODO` | Opcional | A CSP bloqueia por padrão; `report-only` só registra as violações |
 | `RATE_LIMIT_RELATO_MAX` e `RATE_LIMIT_JANELA_MS` | Opcional | Limite do `POST /relato`; padrão de 5 por minuto por IP |
 | `TRUST_PROXY` | Necessária atrás de proxy (ex.: Vercel) | Número de proxies à frente do app, para o limite usar o IP certo |
+| `RATE_LIMIT_ATIVO` | Só para testes | Com `NODE_ENV=test` o limite fica desligado, salvo com `true` |
 
-O arquivo `.env.example` possui os nomes `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `IA_API_URL`, `IA_API_KEY`, `IA_MODEL`, `IA_MAX_TOKENS`, `IA_TIMEOUT_MS`, `PORT` e `NODE_ENV`. `OPENAI_API_KEY` e `OPENAI_EMBEDDING_MODEL` são variáveis reconhecidas diretamente pelo código, mas não estão listadas nesse exemplo.
+O arquivo `.env.example` lista todas essas variáveis, menos `OPENAI_API_KEY` e `OPENAI_EMBEDDING_MODEL`, que o código reconhece diretamente.
 
 O projeto procura `.env.local` e `.env`, nessa ordem de caminho no `dotenv`.
 
