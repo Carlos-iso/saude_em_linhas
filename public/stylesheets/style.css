@@ -1495,3 +1495,15 @@ h2.resp-label,
  color: #b3261e;
  font-weight: 600;
 }
+
+/* Transcrição ao vivo: linha "Ouvindo: …" abaixo da caixa da carta */
+.mic-live {
+ margin-top: 8px;
+ padding: 8px 12px;
+ border-left: 3px solid #3f6fa3;
+ border-radius: 6px;
+ background: rgba(63, 111, 163, 0.08);
+ font-size: 0.9rem;
+ font-style: italic;
+ color: #2f4a6a;
+}
