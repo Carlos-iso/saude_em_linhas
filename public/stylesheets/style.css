@@ -1499,8 +1499,13 @@ h2.resp-label,
 /* Bloco de consentimento fora do cartão da carta, depois de "Como analisamos sua carta" */
 .consent-section {
  margin: 24px 0;
- background: #fff;
+ background: var(--card-bg);
+ color-scheme: light; /* caixas de seleção claras também no tema escuro */
  scroll-margin-top: 72px;
+}
+.consent-section legend {
+ background: var(--card-bg);
+ border-radius: 6px;
 }
 .send-hint a {
  color: inherit;
