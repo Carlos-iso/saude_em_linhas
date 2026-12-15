@@ -6,7 +6,10 @@
  padding: 0;
 }
 
+/* Tema escuro (padrão). O claro, logo abaixo, só troca os valores.
+   Quem escolhe o tema é public/javascripts/tema.js. */
 :root {
+ color-scheme: dark;
  --bg: #0f1830;
  --surface: #16233d;
  --surface2: #1b2c49;
@@ -32,6 +35,59 @@
  --text: #e6edf7;
  --text-muted: #b7c3d9;
  --text-dim: #8fa2b8;
+ --bg-end: #111c32;
+ --nav-bg: rgba(13, 24, 42, 0.9);
+ --veil-rgb: 255, 255, 255;
+ --shadow-rgb: 4, 10, 24;
+ --line-accent: rgba(250, 199, 117, 0.27);
+ --line-accent-soft: rgba(250, 199, 117, 0.2);
+ --line-accent-hov: rgba(250, 199, 117, 0.4);
+ --accent-text: #c4dcf5;
+ --card-border: var(--card-surface);
+ --field-border: #c6d1dc;
+ --stamp-line: #fac775;
+ --rec-btn-bg: var(--surface3);
+ --rec-btn-hov: var(--border-hov);
+ --alert-line: #b7791f;
+ --focus: #ffbf47;
+}
+
+:root[data-tema="claro"] {
+ color-scheme: light;
+ --bg: #dfe7f1;
+ --bg-end: #d5dfec;
+ --surface: #f6f9fc;
+ --surface2: #e9eff7;
+ --border: #b3c2d5;
+ --border-hov: #6d86a6;
+ --amber: #275484;
+ --amber-dim: rgba(47, 95, 146, 0.12);
+ --blue-dim: rgba(63, 111, 163, 0.14);
+ --mint: #275484;
+ --card-bg: #ffffff;
+ --card-surface: #eef2f8;
+ --text-hi: #14213a;
+ --text: #24344f;
+ --text-muted: #465770;
+ --text-dim: #5a6c85;
+ --nav-bg: rgba(246, 249, 252, 0.92);
+ --veil-rgb: 47, 95, 146;
+ --shadow-rgb: 60, 84, 118;
+ --line-accent: rgba(47, 95, 146, 0.4);
+ --line-accent-soft: rgba(47, 95, 146, 0.3);
+ --line-accent-hov: #275484;
+ --accent-text: #1f4f85;
+ --card-border: #a9bad0;
+ --field-border: #6f8199;
+ --stamp-line: #3f6fa3;
+ --rec-btn-bg: #2f5a89;
+ --rec-btn-hov: #24486f;
+ --alert-line: #8f5c10;
+ --focus: #1f4f85;
+}
+/* A carta é clara nos dois temas: as caixas de seleção dela também */
+.letter-card {
+ color-scheme: light;
 }
 
 html {
@@ -40,7 +96,7 @@ html {
 
 body {
  min-height: 100vh;
- background: linear-gradient(180deg, var(--bg) 0%, #111c32 100%);
+ background: linear-gradient(180deg, var(--bg) 0%, var(--bg-end) 100%);
  font-family: "Nunito", sans-serif;
  overflow-x: hidden;
  color: var(--text);
@@ -87,7 +143,7 @@ nav {
  position: sticky;
  top: 0;
  z-index: 50;
- background: rgba(13, 24, 42, 0.9);
+ background: var(--nav-bg);
  backdrop-filter: blur(20px);
  border-bottom: 1px solid var(--border);
  padding: 0 32px;
@@ -106,7 +162,7 @@ nav {
  height: 34px;
  border-radius: 10px;
  background: var(--amber-dim);
- border: 1px solid rgba(250, 199, 117, 0.27);
+ border: 1px solid var(--line-accent);
  display: flex;
  align-items: center;
  justify-content: center;
@@ -136,7 +192,7 @@ nav {
  display: flex;
  align-items: center;
  gap: 6px;
- background: rgba(255, 255, 255, 0.04);
+ background: rgba(var(--veil-rgb), 0.04);
  border: 1px solid var(--border);
  border-radius: 20px;
  padding: 5px 14px;
@@ -150,6 +206,55 @@ nav {
  font-size: 0.71rem;
  color: var(--text);
  font-weight: 600;
+}
+
+/* ── Botão de tema ── */
+nav {
+ gap: 12px;
+}
+.nav-badge {
+ margin-left: auto;
+}
+.btn-tema {
+ display: none; /* sem JavaScript o botão não funciona, então não aparece */
+ width: 44px;
+ height: 44px;
+ flex-shrink: 0;
+ align-items: center;
+ justify-content: center;
+ background: transparent;
+ border: 1px solid var(--border-hov);
+ border-radius: 50%;
+ color: var(--accent-text);
+ cursor: pointer;
+}
+:root[data-tema] .btn-tema {
+ display: inline-flex;
+}
+.btn-tema:hover {
+ background: var(--amber-dim);
+}
+.btn-tema svg {
+ width: 20px;
+ height: 20px;
+}
+/* O ícone mostra o tema que o clique ativa */
+.icon-lua,
+:root[data-tema="claro"] .icon-sol {
+ display: none;
+}
+:root[data-tema="claro"] .icon-lua {
+ display: block;
+}
+.policy-top {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 12px;
+ margin-bottom: 12px;
+}
+.policy-top p {
+ margin: 0;
 }
 
 /* ── Main layout ── */
@@ -172,7 +277,7 @@ nav {
  align-items: center;
  gap: 6px;
  background: var(--amber-dim);
- border: 1px solid rgba(250, 199, 117, 0.27);
+ border: 1px solid var(--line-accent);
  border-radius: 20px;
  padding: 5px 14px;
  margin-bottom: 20px;
@@ -217,7 +322,7 @@ h1 {
  border: 1px solid var(--border);
  overflow: hidden;
  position: relative;
- box-shadow: 0 14px 36px rgba(4, 10, 24, 0.28);
+ box-shadow: 0 14px 36px rgba(var(--shadow-rgb), 0.28);
 }
 .card-glow-top {
  height: 1px;
@@ -263,8 +368,8 @@ h1 {
 .letter-card {
  margin-bottom: 24px;
  background: var(--card-bg);
- border: 1px solid var(--card-surface);
- box-shadow: 0 18px 46px rgba(4, 10, 24, 0.28);
+ border: 1px solid var(--card-border);
+ box-shadow: 0 18px 46px rgba(var(--shadow-rgb), 0.28);
  animation: fadeUp 0.6s 0.2s ease both;
 }
 .letter-body {
@@ -286,7 +391,7 @@ h1 {
  height: 44px;
  border-radius: 12px;
  background: var(--amber-dim);
- border: 1px solid rgba(250, 199, 117, 0.2);
+ border: 1px solid var(--line-accent-soft);
  display: flex;
  align-items: center;
  justify-content: center;
@@ -345,11 +450,15 @@ h1 {
  line-height: 1;
 }
 
+.stamp circle {
+ stroke: var(--stamp-line);
+}
+
 /* Textarea wrapper */
 .textarea-wrap {
  background: var(--card-surface);
  border-radius: 14px;
- border: 1px solid #c6d1dc;
+ border: 1px solid var(--field-border);
  overflow: hidden;
  position: relative;
  transition: border-color 0.2s, box-shadow 0.2s;
@@ -482,8 +591,8 @@ textarea::placeholder {
 /* Response card */
 .response-card {
  box-shadow:
- 0 8px 24px rgba(4, 10, 24, 0.2),
- 0 2px 8px rgba(4, 10, 24, 0.12);
+ 0 8px 24px rgba(var(--shadow-rgb), 0.2),
+ 0 2px 8px rgba(var(--shadow-rgb), 0.12);
 }
 .response-card-body {
  padding: 28px 30px;
@@ -505,7 +614,7 @@ textarea::placeholder {
 }
 .resp-icon-amber {
  background: var(--amber-dim);
- border: 1px solid rgba(250, 199, 117, 0.2);
+ border: 1px solid var(--line-accent-soft);
 }
 .resp-icon-amber svg {
  color: var(--amber);
@@ -536,7 +645,7 @@ textarea::placeholder {
  align-items: center;
  gap: 5px;
  background: var(--amber-dim);
- border: 1px solid rgba(250, 199, 117, 0.27);
+ border: 1px solid var(--line-accent);
  color: var(--amber);
  font-size: 0.68rem;
  font-weight: 700;
@@ -596,15 +705,15 @@ textarea::placeholder {
  transition: all 0.15s;
 }
 .btn-reset:hover {
- border-color: rgba(250, 199, 117, 0.4);
+ border-color: var(--line-accent-hov);
  color: var(--amber);
 }
 
 /* Recs card */
 .recs-card {
  box-shadow:
- 0 8px 24px rgba(4, 10, 24, 0.2),
- 0 2px 8px rgba(4, 10, 24, 0.12);
+ 0 8px 24px rgba(var(--shadow-rgb), 0.2),
+ 0 2px 8px rgba(var(--shadow-rgb), 0.12);
 }
 .recs-body {
  padding: 28px 24px;
@@ -691,7 +800,7 @@ textarea::placeholder {
  margin-bottom: 24px;
  background: var(--surface);
  border: 1px solid var(--border);
- box-shadow: 0 10px 28px rgba(4, 10, 24, 0.2);
+ box-shadow: 0 10px 28px rgba(var(--shadow-rgb), 0.2);
  animation: fadeUp 0.6s 0.3s ease both;
 }
 .timeline-body {
@@ -723,7 +832,7 @@ textarea::placeholder {
  display: flex;
  align-items: center;
  gap: 6px;
- background: rgba(255, 255, 255, 0.03);
+ background: rgba(var(--veil-rgb), 0.03);
  border: 1px solid var(--border);
  border-radius: 20px;
  padding: 4px 12px;
@@ -814,7 +923,7 @@ textarea::placeholder {
  align-items: center;
  gap: 8px;
  background: var(--amber-dim);
- border: 1px solid rgba(250, 199, 117, 0.2);
+ border: 1px solid var(--line-accent-soft);
  border-radius: 12px;
  padding: 10px 20px;
  cursor: pointer;
@@ -912,7 +1021,7 @@ button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
- outline: 3px solid #ffbf47;
+ outline: 3px solid var(--focus);
  outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -968,7 +1077,7 @@ textarea::placeholder {
 }
 .hero-badge span,
 .emotion-chip {
- color: #c4dcf5;
+ color: var(--accent-text);
 }
 .letter-label label {
  cursor: pointer;
@@ -1097,18 +1206,18 @@ h2.resp-label,
 .step-icon {
  background: var(--amber-dim);
  border: 1px solid var(--border-hov);
- color: #c4dcf5;
+ color: var(--accent-text);
 }
 .rec-btn {
  min-height: 44px;
  align-items: center;
  color: #fff;
- background: var(--surface3);
+ background: var(--rec-btn-bg);
  border-color: var(--border-hov);
  font-size: 0.74rem;
 }
 .rec-btn:hover {
- background: var(--border-hov);
+ background: var(--rec-btn-hov);
 }
 .recs-empty {
  grid-column: 1 / -1;
@@ -1144,7 +1253,7 @@ h2.resp-label,
  padding: 10px 16px;
  background: #fff3cd;
  color: #3d2c00;
- border: 2px solid #b7791f;
+ border: 2px solid var(--alert-line);
  border-radius: 12px;
  font-size: 0.9rem;
  text-align: center;
@@ -1182,7 +1291,7 @@ h2.resp-label,
  padding-left: 22px;
 }
 .policy a {
- color: #c4dcf5;
+ color: var(--accent-text);
 }
 .error-stack {
 	overflow-x: auto;
@@ -1229,7 +1338,7 @@ h2.resp-label,
  border-radius: 8px;
  background: #fff3cd;
  color: #3d2c00;
- border: 2px solid #b7791f;
+ border: 2px solid var(--alert-line);
  font-weight: 800;
  letter-spacing: 0.08em;
 }

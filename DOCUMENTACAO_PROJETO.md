@@ -69,6 +69,7 @@ saude_em_linhas/
 │   └── data.md            # Base de conhecimento usada no pipeline RAG
 ├── public/
 │   ├── javascripts/main.js # Interação da página e fallback local
+│   ├── javascripts/tema.js # Modo claro/escuro
 │   ├── stylesheets/        # Estilos da interface
 │   ├── images/icons/       # Ícones estáticos
 │   └── favicon.svg         # Favicon servido pelo Express
@@ -102,6 +103,14 @@ A aplicação segue uma separação em camadas:
 4. O Express configura EJS, JSON, formulários URL-encoded e arquivos estáticos de `public`.
 5. `GET /` renderiza `views/index.ejs` com os valores iniciais `erro: null` e `resultado: null`.
 6. `views/index.ejs` apresenta o formulário de carta e carrega `public/javascripts/main.js`.
+
+#### Tema claro e escuro
+
+1. As três páginas (`index`, `privacidade` e `error`) carregam `public/javascripts/tema.js` no `<head>`, antes do CSS.
+2. O script lê a chave `tema` do `localStorage`. Se estiver vazia, inválida ou bloqueada, usa `prefers-color-scheme`.
+3. O resultado vai para o atributo `data-tema` do `<html>`. Em `style.css`, `:root` define o tema escuro e `:root[data-tema="claro"]` troca os valores das variáveis.
+4. O botão `#temaBtn` alterna o tema, salva a escolha e atualiza o `aria-label`. Outras abas abertas acompanham a troca.
+5. A preferência fica só no navegador: não é enviada ao servidor.
 
 #### Envio de um relato
 
