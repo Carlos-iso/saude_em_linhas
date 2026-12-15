@@ -55,7 +55,7 @@
  --line-accent-hov: rgba(250, 199, 117, 0.4);
  --accent-text: #c4dcf5;
  --card-border: #2e4a74;
- --field-border: #3c5e8d;
+ --field-border: #6489ba;
  --stamp-line: #fac775;
  --rec-btn-bg: var(--surface3);
  --rec-btn-hov: var(--border-hov);
@@ -1041,6 +1041,15 @@ textarea:focus-visible,
 [tabindex]:focus-visible {
  outline: 3px solid var(--focus);
  outline-offset: 2px;
+}
+/* A moldura do campo corta o que passa da borda (overflow: hidden),
+   então o contorno de foco fica nela, e não na textarea */
+.textarea-wrap:focus-within {
+ outline: 3px solid var(--focus);
+ outline-offset: 2px;
+}
+.textarea-wrap textarea:focus-visible {
+ outline: none;
 }
 @media (prefers-reduced-motion: reduce) {
  *,
