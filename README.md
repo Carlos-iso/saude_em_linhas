@@ -165,7 +165,7 @@ O texto aparece enquanto a pessoa fala. Como a Vercel não mantém WebSocket abe
 
 Se a falha acontece durante a gravação, ela continua no mesmo microfone, agora gravando o arquivo, e o texto que já tinha entrado na caixa fica. A página mostra uma mensagem curta e avisa o leitor de tela. Daí em diante, até recarregar, usa só o plano B. Respostas `400` e `429` da sessão não caem para o plano B: mostram a mensagem e param.
 
-**Limite de 3 minutos.** A OpenAI não tem um campo para limitar a duração da sessão. O limite é aplicado pelo cronômetro do navegador, que encerra a conexão em 3 minutos. Um cliente modificado poderia manter a sessão aberta por mais tempo, gastando a cota da conta; o rate limit da rota limita quantas sessões cada IP abre.
+**Limite de 3 minutos.** A OpenAI não tem um campo para limitar a duração da sessão. O limite é aplicado pelo cronômetro do navegador, que encerra a conexão em 3 minutos. Um cliente modificado poderia manter a sessão aberta por mais tempo, gastando a cota da conta; o rate limit da rota limita quantas sessões cada IP abre. Por isso, defina um **limite de gasto** (budget) no projeto da OpenAI usado em produção, para que um abuso não passe de um valor combinado pelo grupo.
 
 **Privacidade.** Neste modo a OpenAI recebe o IP da pessoa, o que não acontece no plano B. A Política de Privacidade (v3) e o item "Áudio" do consentimento explicam isso.
 
